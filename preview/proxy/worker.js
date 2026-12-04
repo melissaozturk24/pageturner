@@ -81,7 +81,7 @@ function cleanImageUrl(u){
 }
 function imageSize(buf){
   const b = new Uint8Array(buf);
-  if (b[0] === 0x89 && b[1] === 0x50) return { type: 'png', w: (b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19]) >>> 0, h: (b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23]) >>> 0 };
+  if (b[0] === 0x89 && b[1] === 0x50) return { type: 'png', w: (b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19]) >>> 0, h: (b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23]) >>> 0, bits: b[24] };
   if (b[0] === 0xff && b[1] === 0xd8) {
     for (let i = 2; i < b.length - 9;) {
       if (b[i] !== 0xff) { i++; continue; }
@@ -98,11 +98,9 @@ function imageSize(buf){
 // 'volume' (this volume's "cover" is not usable at any size: try the next matching volume).
 // From testing 175 real books:
 // - when a size does not exist Google serves a thin, nearly empty strip (e.g. 1280x205, under 1.5 KB);
-// - for some books the "front cover" is a scanned inside page (title page, author note, reviews):
-//   mostly white with a little text, it compresses to under 0.02 bytes per pixel as a JPEG, while
-//   every real JPEG cover was 0.057 or more. (A real mostly-white cover seen as PNG was 0.010, so
-//   the rule applies to JPEGs only.)
-const PAGE_SCAN_MAX_BYTES_PER_PIXEL = 0.035;
+// - for some books the "front cover" is a scanned inside page (title page, author note, reviews).
+//   All of these were 4-bit palette PNGs (at most 16 colours, a document scan); every real PNG
+//   cover, including a mostly white typographic one, was full-colour 8-bit.
 async function checkImage(url, signal){
   const res = await fetch(url, { signal });
   const type = res.headers.get('content-type') || '';
@@ -111,7 +109,7 @@ async function checkImage(url, signal){
   const size = imageSize(buf);
   if (size.type === 'gif' || size.type === 'other' || buf.byteLength < 1500) return 'size'; // blank or "not available"
   if (!size.w || !size.h || size.w < 80 || size.h < size.w * 1.15) return 'size';             // not a portrait cover
-  if (size.type === 'jpeg' && size.w >= 300 && buf.byteLength / (size.w * size.h) < PAGE_SCAN_MAX_BYTES_PER_PIXEL) return 'volume'; // inside page
+  if (size.type === 'png' && size.bits <= 4) return 'volume'; // scanned inside page, not a cover
   return 'ok';
 }
 async function gbFetch(url, env, signal){
@@ -155,7 +153,7 @@ async function handleCover(request, env, ctx){
   const key = normTitle(title) + '|' + authorKey(author);
   const mem = memCovers.get(key);
   if (mem && mem.until > Date.now()) return json({ cover: mem.cover, status: mem.cover ? 'found' : 'not_found' }, 200);
-  const cacheReq = new Request('https://cover-cache.pageturner.invalid/v2/' + encodeURIComponent(key)); // v2: page-scan check
+  const cacheReq = new Request('https://cover-cache.pageturner.invalid/v3/' + encodeURIComponent(key)); // v3: page-scan check
   try { const hit = await caches.default.match(cacheReq); if (hit) return json(await hit.json(), 200); } catch (e) {}
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), COVER_BUDGET_MS);
   try {
