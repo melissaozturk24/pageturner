@@ -103,6 +103,9 @@ function imageSize(buf){
 // - for some books the "front cover" is a scanned inside page (title page, author note, reviews).
 //   All of these were 4-bit palette PNGs (at most 16 colours, a document scan); every real PNG
 //   cover, including a mostly white typographic one, was full-colour 8-bit.
+// - Covers over MAX_COVER_BYTES (e.g. a 1.3 MB photographic PNG at 800px) step down to the next
+//   smaller size, to keep pages light on phones. 9 in 10 covers were under 190 KB in testing.
+const MAX_COVER_BYTES = 400 * 1024;
 async function checkImage(url, signal){
   const res = await fetch(url, { signal });
   const type = res.headers.get('content-type') || '';
@@ -112,6 +115,7 @@ async function checkImage(url, signal){
   if (size.type === 'gif' || size.type === 'other' || buf.byteLength < 1500) return 'size'; // blank or "not available"
   if (!size.w || !size.h || size.w < 80 || size.h < size.w * 1.15) return 'size';             // not a portrait cover
   if (size.type === 'png' && size.bits <= 4) return 'volume'; // scanned inside page, not a cover
+  if (buf.byteLength > MAX_COVER_BYTES) return 'size';        // too heavy: try the next smaller size
   return 'ok';
 }
 async function gbFetch(url, env, signal){
@@ -158,7 +162,7 @@ async function handleCover(request, env, ctx){
   const key = normTitle(title) + '|' + authorKey(author);
   const mem = memCovers.get(key);
   if (mem && mem.until > Date.now()) return json(mem.body, 200);
-  const cacheReq = new Request('https://cover-cache.pageturner.invalid/v4/' + encodeURIComponent(key)); // v4: "large" cap, book field
+  const cacheReq = new Request('https://cover-cache.pageturner.invalid/v5/' + encodeURIComponent(key)); // v5: byte limit
   try { const hit = await caches.default.match(cacheReq); if (hit) return json(await hit.json(), 200); } catch (e) {}
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), COVER_BUDGET_MS);
   try {
