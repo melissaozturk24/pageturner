@@ -32,12 +32,146 @@ const MAX_BODY_BYTES = 64 * 1024;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Access-Control-Expose-Headers': 'X-Gemini-Model, X-Gemini-Attempts',
   'Access-Control-Max-Age': '86400',
   'Vary': 'Origin',
 };
+
+/* ── BOOK COVERS FROM GOOGLE BOOKS ─────────────────────────────────────
+   GET /cover?title=…&author=…  →  { cover: "https://books.google.com/…" | "", status }
+   The app asks here only when Open Library has no cover. The Google Books key stays in this
+   Worker (secret GOOGLE_BOOKS_API_KEY). A cover is returned only for a volume whose title and
+   author match, using the same rules as the app (functions copied from preview/index.html).
+   Answers are cached so a book is looked up once for all visitors. */
+const GB_API = 'https://www.googleapis.com/books/v1/volumes';
+const COVER_BUDGET_MS = 5000;           // whole lookup; the app stops waiting at 6s
+const COVER_TTL_FOUND_S = 30 * 86400;   // a found cover is kept 30 days
+const COVER_TTL_NONE_S = 7 * 86400;     // "no cover" is re-checked after 7 days
+const MEM_MAX = 500;
+const memCovers = new Map();            // per Worker instance; the Cache API below is shared
+// Same matching as the app (keep in sync with preview/index.html).
+function normTitle(t){
+  return String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .split(':')[0]
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/^(the|a|an) /, '')
+    .trim();
+}
+function fullTitle(t){ return normTitle(String(t || '').replace(/:/g, ' ')); }
+function sameTitle(a, b){ return normTitle(a) === normTitle(b) || fullTitle(a) === fullTitle(b); }
+function plainName(a){ return String(a || '').toLowerCase().replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss').replace(/œ/g, 'oe').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]+/g, ' ').replace(/aa/g, 'a').trim(); }
+function authorKey(a){ const parts = plainName(a).split(/\s+/); return (parts[parts.length - 1] || '').replace(/y/g, 'i').replace(/(.)\1+/g, '$1'); }
+function byAuthor(names, author){
+  const last = authorKey(author);
+  return !last || (names || []).some(n => authorKey(n) === last || plainName(n).includes(plainName(author).split(/\s+/).pop()));
+}
+// Largest first. Google Books lists these only on the volume itself, not in search results.
+const IMAGE_SIZES = ['extraLarge', 'large', 'medium', 'small', 'thumbnail'];
+function cleanImageUrl(u){
+  if (typeof u !== 'string') return '';
+  const url = new URL(u.replace(/^http:/, 'https:'));
+  url.searchParams.delete('edge');       // no page-curl effect
+  url.searchParams.delete('key');        // never pass a key on
+  return url.hostname === 'books.google.com' ? url.toString() : '';
+}
+// Known "image not available" placeholders (SHA-256 of the image bytes), filled in from testing.
+const PLACEHOLDER_SHA256 = new Set([]);
+async function sha256Hex(buf){ const h = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+function imageSize(buf){
+  const b = new Uint8Array(buf);
+  if (b[0] === 0x89 && b[1] === 0x50) return { type: 'png', w: (b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19]) >>> 0, h: (b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23]) >>> 0 };
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i < b.length - 9;) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1], len = b[i + 2] << 8 | b[i + 3];
+      if (m >= 0xc0 && m <= 0xc3) return { type: 'jpeg', h: b[i + 5] << 8 | b[i + 6], w: b[i + 7] << 8 | b[i + 8] };
+      i += 2 + len;
+    }
+    return { type: 'jpeg', w: 0, h: 0 };
+  }
+  if (b[0] === 0x47 && b[1] === 0x49) return { type: 'gif', w: b[6] | b[7] << 8, h: b[8] | b[9] << 8 };
+  return { type: 'other', w: 0, h: 0 };
+}
+// Fetch the image and reject Google's "image not available" placeholders and tiny/blank images.
+async function checkImage(url, signal){
+  const res = await fetch(url, { signal });
+  const type = res.headers.get('content-type') || '';
+  if (!res.ok || !type.startsWith('image/')) return { ok: false, why: 'http ' + res.status + ' ' + type };
+  const buf = await res.arrayBuffer();
+  const hash = await sha256Hex(buf), size = imageSize(buf);
+  const info = { bytes: buf.byteLength, hash: hash.slice(0, 16), ...size };
+  if (PLACEHOLDER_SHA256.has(hash)) return { ok: false, why: 'placeholder', info };
+  if (size.type === 'gif' || buf.byteLength < 1500 || (size.w && size.w < 50)) return { ok: false, why: 'too small', info };
+  return { ok: true, info };
+}
+async function gbFetch(url, env, signal){
+  const u = new URL(url); u.searchParams.set('key', env.GOOGLE_BOOKS_API_KEY.trim());
+  const res = await fetch(u.toString(), { signal });
+  if (res.status === 400 || res.status === 401 || res.status === 403) { const e = new Error('key'); e.kind = 'unavailable'; throw e; }
+  if (res.status === 429) { const e = new Error('quota'); e.kind = 'busy'; throw e; }
+  if (!res.ok) { const e = new Error('http ' + res.status); e.kind = 'busy'; throw e; }
+  return res.json();
+}
+async function findGoogleCover(title, author, env, signal, debug){
+  const q = 'intitle:' + String(title).replace(/["\\]/g, ' ').replace(/^\s*(the|a|an)\s+/i, '') + (author ? ' inauthor:' + plainName(author).split(/\s+/).pop() : '');
+  const search = new URL(GB_API);
+  search.searchParams.set('q', q); search.searchParams.set('maxResults', '20'); search.searchParams.set('printType', 'books');
+  search.searchParams.set('fields', 'items(id,volumeInfo(title,subtitle,authors,imageLinks))');
+  const data = await gbFetch(search.toString(), env, signal);
+  const items = (data.items || []).filter(it => {
+    const v = it.volumeInfo || {};
+    return (sameTitle(v.title, title) || (v.subtitle && sameTitle(v.title + ': ' + v.subtitle, title))) && byAuthor(v.authors, author);
+  });
+  const tried = [];
+  for (const it of items.filter(it => it.volumeInfo.imageLinks).slice(0, 3)) {
+    const vol = await gbFetch(GB_API + '/' + encodeURIComponent(it.id) + '?fields=volumeInfo/imageLinks', env, signal);
+    const links = (vol.volumeInfo && vol.volumeInfo.imageLinks) || it.volumeInfo.imageLinks || {};
+    for (const size of IMAGE_SIZES) {
+      const url = cleanImageUrl(links[size]); if (!url) continue;
+      const check = await checkImage(url, signal);
+      tried.push({ id: it.id, title: it.volumeInfo.title, authors: it.volumeInfo.authors, size, ...check });
+      if (check.ok) return { cover: url, debug: debug ? { matched: items.length, tried } : undefined };
+    }
+  }
+  return { cover: '', debug: debug ? { matched: items.length, candidates: (data.items || []).length, tried } : undefined };
+}
+async function handleCover(request, env, ctx){
+  const url = new URL(request.url);
+  const title = (url.searchParams.get('title') || '').slice(0, 300), author = (url.searchParams.get('author') || '').slice(0, 200);
+  const debug = url.searchParams.get('debug') === '1'; // TEMPORARY (measurement build)
+  if (!normTitle(title)) return json({ cover: '', status: 'bad_request' }, 400);
+  if (!env.GOOGLE_BOOKS_API_KEY) return json({ cover: '', status: 'unavailable', ...(debug ? { key: false } : {}) }, 200, { 'Cache-Control': 'no-store' });
+  const key = normTitle(title) + '|' + authorKey(author);
+  const cacheReq = new Request('https://cover-cache.pageturner.invalid/' + encodeURIComponent(key));
+  if (!debug) {
+    const mem = memCovers.get(key);
+    if (mem && mem.until > Date.now()) return json({ cover: mem.cover, status: mem.cover ? 'found' : 'not_found', cached: 'memory' }, 200);
+    try { const hit = await caches.default.match(cacheReq); if (hit) { const v = await hit.json(); return json({ ...v, cached: 'edge' }, 200); } } catch (e) {}
+  }
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), COVER_BUDGET_MS);
+  try {
+    const { cover, debug: dbg } = await findGoogleCover(title, author, env, ctl.signal, debug);
+    const ttl = cover ? COVER_TTL_FOUND_S : COVER_TTL_NONE_S;
+    const body = { cover, status: cover ? 'found' : 'not_found' };
+    if (memCovers.size >= MEM_MAX) memCovers.delete(memCovers.keys().next().value);
+    memCovers.set(key, { cover, until: Date.now() + ttl * 1000 });
+    const store = caches.default.put(cacheReq, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=' + ttl } })).catch(() => {});
+    if (ctx && ctx.waitUntil) ctx.waitUntil(store);
+    let edge;
+    if (debug) { await store; try { edge = !!(await caches.default.match(cacheReq)); } catch (e) { edge = 'error ' + e.message; } }
+    return json({ ...body, ...(debug ? { key: true, edgeCacheWorks: edge, ...dbg } : {}) }, 200);
+  } catch (e) {
+    const status = e && e.name === 'AbortError' ? 'timeout' : (e && e.kind) || 'error';
+    return json({ cover: '', status, ...(debug ? { key: true, error: String(e && e.message) } : {}) }, 200, { 'Cache-Control': 'no-store' });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function json(obj, status, extra = {}) {
   return new Response(JSON.stringify(obj), {
@@ -59,7 +193,12 @@ function hasUsableAnswer(data) {
   try { JSON.parse(text.substring(s, e + 1)); return true; } catch { return false; }
 }
 
-async function handle(request, env) {
+async function handle(request, env, ctx) {
+  // Book covers: a simple GET from the page, only from the app's own site.
+  if (request.method === 'GET' && new URL(request.url).pathname === '/cover') {
+    if (request.headers.get('Origin') !== ALLOWED_ORIGIN) return json({ cover: '', status: 'origin_not_allowed' }, 403);
+    return handleCover(request, env, ctx);
+  }
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: corsHeaders });
   }
@@ -146,9 +285,9 @@ async function handle(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
-      return await handle(request, env);
+      return await handle(request, env, ctx);
     } catch (e) {
       // Never let an unexpected error turn into a Cloudflare error page without CORS headers.
       return json({ error: { code: 'internal', message: 'Unexpected proxy error' } }, 500);
