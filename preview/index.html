@@ -2145,8 +2145,15 @@ async function matchmake(prompt, { need, signal, extraBlocked } = {}){
   const { kept, rejected } = pickNew(raw.map(cleanBook), seenTitleSet(extraBlocked), 99);
   if (rejected.length) console.info('[no repeats] removed:', rejected.join(' | '));
   if (!kept.length) throw new RequestError('no_new_books', 'Every suggestion was already seen');
-  const infos = await settleWithin(kept.map(b => getBookInfo(b)), CLASSIFY_WAIT_MS);
-  kept.forEach((b, i) => { b._info = infos[i]; b.hype = hypeOf(b, infos[i]); });
+  // Browsers run about 6 requests to one site at a time, so look up the books most likely to be
+  // shown first (best Gemini matches that are not already known bestsellers), then the spares.
+  // Books already known to be bestsellers are not looked up at all when they cannot be shown.
+  const lookup = kept.filter(b => mode === 'all' || hypeOf(b) !== 'Bestseller');
+  const firstN = Math.max(need + 2, 6), first = lookup.slice(0, firstN), later = lookup.slice(firstN);
+  const firstLookups = first.map(b => getBookInfo(b));
+  Promise.allSettled(firstLookups).then(() => later.forEach(b => getBookInfo(b).catch(() => {})));
+  const firstInfos = await settleWithin(firstLookups, CLASSIFY_WAIT_MS);
+  kept.forEach(b => { const i = first.indexOf(b); b._info = i >= 0 ? firstInfos[i] : cachedInfo(b); b.hype = hypeOf(b, b._info); });
   const ranked = rankCandidates(kept, mode);
   const stats = { candidates: raw.length, afterRepeats: kept.length, shown: Math.min(need, ranked.length),
     bestsellersDropped: kept.filter(b => b.hype === 'Bestseller').length, mode };
