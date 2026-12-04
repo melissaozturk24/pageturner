@@ -2031,6 +2031,13 @@ const HYPED_TITLES = [
   ['Little Fires Everywhere', 'Celeste Ng'], ['The Secret History', 'Donna Tartt'], ['A Little Life', 'Hanya Yanagihara'], ['Gone Girl', 'Gillian Flynn'],
   ['The Night Circus', 'Erin Morgenstern'], ['Twisted Love', 'Ana Huang'], ['Powerless', 'Lauren Roberts'], ['James', 'Percival Everett'],
   ['The God of the Woods', 'Liz Moore'], ['The Covenant of Water', 'Abraham Verghese'], ['Hello Beautiful', 'Ann Napolitano'],
+  // Added after real test searches (Dec 2026): famous books Open Library under-counts.
+  ['The Woman in the Window', 'A.J. Finn'], ['Shutter Island', 'Dennis Lehane'], ['Behind Closed Doors', 'B.A. Paris'],
+  ['The Girl on the Train', 'Paula Hawkins'], ['The Rose Code', 'Kate Quinn'], ['The Alice Network', 'Kate Quinn'],
+  ['The Nightingale', 'Kristin Hannah'], ['All the Light We Cannot See', 'Anthony Doerr'], ['A Man Called Ove', 'Fredrik Backman'],
+  ['The Unlikely Pilgrimage of Harold Fry', 'Rachel Joyce'], ['The 100-Year-Old Man Who Climbed Out the Window and Disappeared', 'Jonas Jonasson'],
+  ['Eleanor Oliphant Is Completely Fine', 'Gail Honeyman'], ['The Martian', 'Andy Weir'], ['The Dry', 'Jane Harper'],
+  ['The Seven Deaths of Evelyn Hardcastle', 'Stuart Turton'], ['The 7½ Deaths of Evelyn Hardcastle', 'Stuart Turton'], ['The 7 1/2 Deaths of Evelyn Hardcastle', 'Stuart Turton'],
 ];
 function onHypeList(b){ return HYPED_TITLES.some(([t, a]) => sameTitle(t, b.title) && (!b.author || authorKey(a) === authorKey(b.author))); }
 // 'Hidden gem' | 'Known' | 'Bestseller' | '' (not measured yet)
