@@ -1430,7 +1430,7 @@ function slumpCardHTML(book) {
   const coverSrc = sources[0] || '';
   const onld = `_coverLoaded(this)`;
   const onerr = `_coverFailed(this)`;
-  return `<div class="book-card" data-title="${esc(book.title)}" data-author="${esc(book.author)}" data-genre="${esc(book.genre||'')}" data-reason="${esc(book.reason||'')}" data-isbn="${esc(isbn)}" data-cover-url="${esc(coverSrc)}" data-cover-sources="${srcJson}" data-cover-idx="0">
+  return `<div class="book-card" data-title="${esc(book.title)}" data-author="${esc(book.author)}" data-pop="${popOf(book) || ''}" data-genre="${esc(book.genre||'')}" data-reason="${esc(book.reason||'')}" data-isbn="${esc(isbn)}" data-cover-url="${esc(coverSrc)}" data-cover-sources="${srcJson}" data-cover-idx="0">
   <div class="book-cover-wrap">
     ${coverSrc ? `<img src="${coverSrc}" alt="${esc(book.title)}" onload="${onld}" onerror="${onerr}">` : '<img alt="" style="display:none;">'}
     <div class="cover-placeholder"><div class="cp-spine"></div><div class="cp-title">${esc(book.title)}</div><div class="cp-author">${esc(book.author)}</div></div>
@@ -2001,10 +2001,15 @@ function pickNew(books, blocked, need){
 }
 
 /* ── HYPE: how widely read each candidate already is ─────────────────
-   Pageturner measures popularity itself instead of trusting Gemini, which leans towards famous books.
-   Thresholds chosen from real Open Library data (Dec 2026): 35 well-known bestsellers had a median
-   of 1,183 readers and 72 ratings; 145 less-known books Gemini suggested had a median of 57 readers
-   and 4 ratings, and none reached 900 readers or 100 ratings. */
+   Three signals, any of which can mark a book as a Bestseller:
+   1. Open Library readers/ratings. Thresholds chosen from real data (Dec 2026): 35 well-known
+      bestsellers had a median of 1,183 readers and 72 ratings; 145 less-known books had a median
+      of 57 readers and 4 ratings, and none reached 900 readers or 100 ratings.
+   2. The editable list of hyped recent titles below.
+   3. Gemini's own estimate (p, 1-5), asked for in the same request. Needed because Open Library
+      under-counts many big books (The Dry: 60 readers; The Rose Code: 65), so low numbers alone
+      are not proof of a hidden gem. A Hidden gem needs low numbers AND p of 1-2. */
+const POP_BESTSELLER = 4, POP_GEM_MAX = 2;       // Gemini p at or above 4: Bestseller; gem only at 2 or below
 const BESTSELLER_READERS = 750, BESTSELLER_RATINGS = 100;   // at or above either: Bestseller
 const GEM_MAX_READERS = 100, GEM_MAX_RATINGS = 10;          // below both: Hidden gem; otherwise Known
 // EDITABLE: the most hyped titles of recent years, always treated as Bestseller. Recent hits are
@@ -2029,12 +2034,18 @@ function onHypeList(b){ return HYPED_TITLES.some(([t, a]) => sameTitle(t, b.titl
 // 'Hidden gem' | 'Known' | 'Bestseller' | '' (not measured yet)
 function hypeOf(b, info){
   if (onHypeList(b)) return 'Bestseller';
+  const pop = popOf(b);
+  if (pop >= POP_BESTSELLER) return 'Bestseller';  // Gemini: widely read or a major bestseller
   if (!info || info.x) return '';
   const h = info.h || { rd: 0, rc: 0 };     // found only on Google Books: no Open Library readers
   if (h.rd >= BESTSELLER_READERS || h.rc >= BESTSELLER_RATINGS) return 'Bestseller';
-  if (h.rd < GEM_MAX_READERS && h.rc < GEM_MAX_RATINGS) return 'Hidden gem';
+  // Low Open Library numbers alone are not proof (it under-counts many big UK, Australian and
+  // translated books), so a hidden gem also needs Gemini to rate it little-known or niche.
+  if (h.rd < GEM_MAX_READERS && h.rc < GEM_MAX_RATINGS && (!pop || pop <= POP_GEM_MAX)) return 'Hidden gem';
   return 'Known';
 }
+// Gemini's estimate of how widely read a book already is (1 little-known … 5 major bestseller); 0 if unknown.
+function popOf(b){ const p = Math.round(Number(b && b.pop)); return p >= 1 && p <= 5 ? p : 0; }
 function cachedInfo(b){ return ratingStore()[ratingKey(b)]; }
 // Reader's choice: 'hidden' (default: never bestsellers), 'mix' (at most one), 'all'.
 function hypeSetting(){ return ['hidden', 'mix', 'all'].includes(state.profile.hype) ? state.profile.hype : 'hidden'; }
@@ -2064,8 +2075,8 @@ Suggest exactly ${n} different real, published books (English or in English tran
 - Look beyond the books everyone already recommends: favour well-loved but less widely known books over famous titles.
 - Only real books with their real author. If unsure a book exists, leave it out.
 
-Return ONLY a JSON array of ${n} objects, no other text. Keys: t=title, a=author, m=match 0-100, w=why it fits (max 14 words), f=honest fit (max 10 words, e.g. "Fits: X, Y. Partly: Z").
-[{"t":"exact title","a":"Author Name","m":92,"w":"…","f":"…"}]`;
+Return ONLY a JSON array of ${n} objects, no other text. Keys: t=title, a=author, m=match 0-100, p=how widely read it already is (1 little-known, 2 niche, 3 moderately known, 4 widely read, 5 major bestseller), w=why it fits (max 14 words), f=honest fit (max 10 words, e.g. "Fits: X, Y. Partly: Z").
+[{"t":"exact title","a":"Author Name","m":92,"p":2,"w":"…","f":"…"}]`;
 }
 // Accepts the compact keys and the older long ones.
 function toBook(x){
@@ -2075,6 +2086,8 @@ function toBook(x){
     match: Number.isFinite(m) ? m : 0, match_score: Number.isFinite(m) && m ? m + '%' : (x.match_score || ''),
     reason: x.w || x.why || x.reason || '', match_breakdown: x.f || x.fit || x.match_breakdown || '' };
   if (x.slump_confidence) b.slump_confidence = x.slump_confidence;
+  const pop = popOf({ pop: x.p ?? x.pop });
+  if (pop) b.pop = pop;
   return b;
 }
 // Resolve each promise, but stop waiting after ms: unfinished ones come back as undefined.
@@ -2585,7 +2598,7 @@ function resultsGridHTML(books){ return `<div class="search-results-grid">${book
 function watchResults(container, spares, onEmpty){
   const mode = hypeSetting();
   fillRatings(container, (card, r, c, x, info) => {
-    const b = { title: card.dataset.title, author: card.dataset.author };
+    const b = { title: card.dataset.title, author: card.dataset.author, pop: +card.dataset.pop || 0 };
     if (acceptable(b, info, mode)) {
       const label = hypeOf(b, info), slot = card.querySelector('.hype-slot');
       if (slot && label && !slot.textContent) slot.innerHTML = hypeBadgeHTML(label);
@@ -2771,7 +2784,7 @@ function bookCardHTML(book, showGenreFlag=false, showMatch=false) {
   const onloadScript = `_coverLoaded(this)`;
   const onerrorScript = `_coverFailed(this)`;
 
-  return `<div class="book-card" data-title="${esc(book.title)}" data-author="${esc(book.author)}" data-genre="${esc(book.genre||'')}" data-reason="${esc(book.reason||'')}" data-isbn="${esc(isbn)}" data-cover-url="${esc(imgSrc)}" data-cover-sources="${sourcesJson}" data-cover-idx="0">
+  return `<div class="book-card" data-title="${esc(book.title)}" data-author="${esc(book.author)}" data-pop="${popOf(book) || ''}" data-genre="${esc(book.genre||'')}" data-reason="${esc(book.reason||'')}" data-isbn="${esc(isbn)}" data-cover-url="${esc(imgSrc)}" data-cover-sources="${sourcesJson}" data-cover-idx="0">
   <div class="book-cover-wrap">
     ${showGenreFlag && book.genre ? `<div class="book-genre-flag">${esc(book.genre)}</div>` : ''}
     ${imgSrc ? `<img src="${imgSrc}" alt="${esc(book.title)}" onload="${onloadScript}" onerror="${onerrorScript}">` : '<img alt="" style="display:none;">'}
@@ -2892,6 +2905,7 @@ function attachBookActions() {
         genre: card.dataset.genre,
         reason: card.dataset.reason,
         isbn: card.dataset.isbn,
+        ...(popOf({ pop: card.dataset.pop }) ? { pop: popOf({ pop: card.dataset.pop }) } : {}),
         cover_url: coverUrl,
         status: 'want'
       };
