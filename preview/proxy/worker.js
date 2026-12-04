@@ -79,9 +79,6 @@ function cleanImageUrl(u){
   url.searchParams.delete('key');        // never pass a key on
   return url.hostname === 'books.google.com' ? url.toString() : '';
 }
-// Known "image not available" placeholders (SHA-256 of the image bytes), filled in from testing.
-const PLACEHOLDER_SHA256 = new Set([]);
-async function sha256Hex(buf){ const h = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
 function imageSize(buf){
   const b = new Uint8Array(buf);
   if (b[0] === 0x89 && b[1] === 0x50) return { type: 'png', w: (b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19]) >>> 0, h: (b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23]) >>> 0 };
@@ -97,17 +94,18 @@ function imageSize(buf){
   if (b[0] === 0x47 && b[1] === 0x49) return { type: 'gif', w: b[6] | b[7] << 8, h: b[8] | b[9] << 8 };
   return { type: 'other', w: 0, h: 0 };
 }
-// Fetch the image and reject Google's "image not available" placeholders and tiny/blank images.
+// Fetch the image and reject Google's stand-ins. In testing (129 real books), when a size does not
+// exist Google serves a thin, nearly empty strip (e.g. 1280x205, under 1.5 KB) instead of a cover.
+// A real cover is portrait-shaped and has real content; anything else is skipped.
 async function checkImage(url, signal){
   const res = await fetch(url, { signal });
   const type = res.headers.get('content-type') || '';
-  if (!res.ok || !type.startsWith('image/')) return { ok: false, why: 'http ' + res.status + ' ' + type };
+  if (!res.ok || !type.startsWith('image/')) return false;
   const buf = await res.arrayBuffer();
-  const hash = await sha256Hex(buf), size = imageSize(buf);
-  const info = { bytes: buf.byteLength, hash: hash.slice(0, 16), ...size };
-  if (PLACEHOLDER_SHA256.has(hash)) return { ok: false, why: 'placeholder', info };
-  if (size.type === 'gif' || buf.byteLength < 1500 || (size.w && size.w < 50)) return { ok: false, why: 'too small', info };
-  return { ok: true, info };
+  const size = imageSize(buf);
+  if (size.type === 'gif' || size.type === 'other' || buf.byteLength < 1500) return false; // blank or "not available"
+  if (!size.w || !size.h || size.w < 80 || size.h < size.w * 1.15) return false;             // not a portrait cover
+  return true;
 }
 async function gbFetch(url, env, signal){
   const u = new URL(url); u.searchParams.set('key', env.GOOGLE_BOOKS_API_KEY.trim());
@@ -117,57 +115,54 @@ async function gbFetch(url, env, signal){
   if (!res.ok) { const e = new Error('http ' + res.status); e.kind = 'busy'; throw e; }
   return res.json();
 }
-async function findGoogleCover(title, author, env, signal, debug){
+async function findGoogleCover(title, author, env, signal){
   const q = 'intitle:' + String(title).replace(/["\\]/g, ' ').replace(/^\s*(the|a|an)\s+/i, '') + (author ? ' inauthor:' + plainName(author).split(/\s+/).pop() : '');
   const search = new URL(GB_API);
   search.searchParams.set('q', q); search.searchParams.set('maxResults', '20'); search.searchParams.set('printType', 'books');
   search.searchParams.set('fields', 'items(id,volumeInfo(title,subtitle,authors,imageLinks))');
   const data = await gbFetch(search.toString(), env, signal);
+  // Only volumes with the same title and author (the app's rules), and only those Google shows a cover for.
   const items = (data.items || []).filter(it => {
     const v = it.volumeInfo || {};
-    return (sameTitle(v.title, title) || (v.subtitle && sameTitle(v.title + ': ' + v.subtitle, title))) && byAuthor(v.authors, author);
+    return v.imageLinks && (sameTitle(v.title, title) || (v.subtitle && sameTitle(v.title + ': ' + v.subtitle, title))) && byAuthor(v.authors, author);
   });
-  const tried = [];
-  for (const it of items.filter(it => it.volumeInfo.imageLinks).slice(0, 3)) {
+  for (const it of items.slice(0, 3)) {
+    // The search result lists only small sizes; the volume itself lists the larger ones.
     const vol = await gbFetch(GB_API + '/' + encodeURIComponent(it.id) + '?fields=volumeInfo/imageLinks', env, signal);
     const links = (vol.volumeInfo && vol.volumeInfo.imageLinks) || it.volumeInfo.imageLinks || {};
     for (const size of IMAGE_SIZES) {
-      const url = cleanImageUrl(links[size]); if (!url) continue;
-      const check = await checkImage(url, signal);
-      tried.push({ id: it.id, title: it.volumeInfo.title, authors: it.volumeInfo.authors, size, ...check });
-      if (check.ok) return { cover: url, debug: debug ? { matched: items.length, tried } : undefined };
+      const url = cleanImageUrl(links[size]);
+      if (url && await checkImage(url, signal)) return url;
     }
   }
-  return { cover: '', debug: debug ? { matched: items.length, candidates: (data.items || []).length, tried } : undefined };
+  return '';
 }
 async function handleCover(request, env, ctx){
   const url = new URL(request.url);
   const title = (url.searchParams.get('title') || '').slice(0, 300), author = (url.searchParams.get('author') || '').slice(0, 200);
-  const debug = url.searchParams.get('debug') === '1'; // TEMPORARY (measurement build)
   if (!normTitle(title)) return json({ cover: '', status: 'bad_request' }, 400);
-  if (!env.GOOGLE_BOOKS_API_KEY) return json({ cover: '', status: 'unavailable', ...(debug ? { key: false } : {}) }, 200, { 'Cache-Control': 'no-store' });
+  // No key: skip Google Books quietly (the app keeps the placeholder).
+  if (!env.GOOGLE_BOOKS_API_KEY) return json({ cover: '', status: 'unavailable' }, 200, { 'Cache-Control': 'no-store' });
   const key = normTitle(title) + '|' + authorKey(author);
+  const mem = memCovers.get(key);
+  if (mem && mem.until > Date.now()) return json({ cover: mem.cover, status: mem.cover ? 'found' : 'not_found' }, 200);
   const cacheReq = new Request('https://cover-cache.pageturner.invalid/' + encodeURIComponent(key));
-  if (!debug) {
-    const mem = memCovers.get(key);
-    if (mem && mem.until > Date.now()) return json({ cover: mem.cover, status: mem.cover ? 'found' : 'not_found', cached: 'memory' }, 200);
-    try { const hit = await caches.default.match(cacheReq); if (hit) { const v = await hit.json(); return json({ ...v, cached: 'edge' }, 200); } } catch (e) {}
-  }
+  try { const hit = await caches.default.match(cacheReq); if (hit) return json(await hit.json(), 200); } catch (e) {}
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), COVER_BUDGET_MS);
   try {
-    const { cover, debug: dbg } = await findGoogleCover(title, author, env, ctl.signal, debug);
+    const cover = await findGoogleCover(title, author, env, ctl.signal);
     const ttl = cover ? COVER_TTL_FOUND_S : COVER_TTL_NONE_S;
     const body = { cover, status: cover ? 'found' : 'not_found' };
     if (memCovers.size >= MEM_MAX) memCovers.delete(memCovers.keys().next().value);
     memCovers.set(key, { cover, until: Date.now() + ttl * 1000 });
+    // Shared with every visitor through Cloudflare's cache (works on workers.dev, checked in testing).
     const store = caches.default.put(cacheReq, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=' + ttl } })).catch(() => {});
     if (ctx && ctx.waitUntil) ctx.waitUntil(store);
-    let edge;
-    if (debug) { await store; try { edge = !!(await caches.default.match(cacheReq)); } catch (e) { edge = 'error ' + e.message; } }
-    return json({ ...body, ...(debug ? { key: true, edgeCacheWorks: edge, ...dbg } : {}) }, 200);
+    return json(body, 200);
   } catch (e) {
+    // Key rejected, quota used up, Google slow or down: not cached, the app keeps the placeholder.
     const status = e && e.name === 'AbortError' ? 'timeout' : (e && e.kind) || 'error';
-    return json({ cover: '', status, ...(debug ? { key: true, error: String(e && e.message) } : {}) }, 200, { 'Cache-Control': 'no-store' });
+    return json({ cover: '', status }, 200, { 'Cache-Control': 'no-store' });
   } finally {
     clearTimeout(timer);
   }

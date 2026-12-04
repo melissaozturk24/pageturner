@@ -1643,10 +1643,14 @@ Use real ISBNs. No markdown.`;
     books.slice(0,4).forEach((b, i) => getBookInfo(b).then(info => {
       const el = booksEl.querySelectorAll('.ob-preview-cover')[i];
       if (el && info && info.x) { el.closest('.ob-preview-book').remove(); console.info('[books] removed from preview, not found on Open Library:', b.title); return; }
-      if (!el || !info || !info.c || el.querySelector('img')) return;
-      const img = document.createElement('img'); img.alt = b.title;
-      img.onload = function(){ if (this.naturalWidth > 20) { this.classList.add('cover-visible'); const ph = el.querySelector('.ob-preview-cover-ph'); if (ph) ph.classList.add('hidden'); } };
-      img.src = info.c; el.prepend(img);
+      if (!el) return;
+      const show = url => {
+        if (!url || el.querySelector('img') || !el.isConnected) return;
+        const img = document.createElement('img'); img.alt = b.title;
+        img.onload = function(){ if (this.naturalWidth > 20) { this.classList.add('cover-visible'); const ph = el.querySelector('.ob-preview-cover-ph'); if (ph) ph.classList.add('hidden'); } };
+        img.src = url; el.prepend(img);
+      };
+      if (info && info.c) show(info.c); else if (!info || !info.x) getGoogleCover(b).then(show);
     }));
   } catch(e) {
     if (seq !== _obSeq) return;
@@ -1752,7 +1756,7 @@ async function startOver(){
     yes: 'Erase everything', danger: true
   });
   if (!ok) return;
-  try { localStorage.removeItem('pt_v3'); localStorage.removeItem(RATING_CACHE_KEY); } catch (e) {}
+  try { localStorage.removeItem('pt_v3'); localStorage.removeItem(RATING_CACHE_KEY); localStorage.removeItem(COVER_CACHE_KEY); } catch (e) {}
   try { sessionStorage.setItem('pt_flash', 'Everything was erased. Welcome to Pageturner!'); } catch (e) {}
   location.href = location.pathname; // fresh start, with onboarding
 }
@@ -2103,14 +2107,70 @@ function plainName(a){ return String(a || '').toLowerCase().replace(/ø/g, 'o').
 // Surname, loosely: transliterations differ in y/i and doubled letters (Krzhizhanovsky = Krzhizhanovskiĭ).
 function authorKey(a){ const parts = plainName(a).split(/\s+/); return (parts[parts.length - 1] || '').replace(/y/g, 'i').replace(/(.)\1+/g, '$1'); }
 function ratingKey(b){ return normTitle(b.title) + '|' + authorKey(b.author); }
-// Covers are shown only when they are Open Library cover images found by this lookup.
-function verifiedCover(u){ return (typeof u === 'string' && /^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg$/.test(u)) ? u : ''; }
+// Covers are shown only when they come from these lookups: an Open Library cover image, or a
+// Google Books cover the Worker matched on title and author (never Gemini's own links).
+function verifiedCover(u){
+  if (typeof u !== 'string') return '';
+  if (/^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg$/.test(u)) return u;
+  if (/^https:\/\/books\.google\.com\/books\/(publisher\/)?content\?[A-Za-z0-9_\-=&.%]+$/.test(u) && !/[?&]key=/.test(u)) return u;
+  return '';
+}
 function bookCover(b){
   if (!b) return '';
   const own = verifiedCover(b.cover_url);
   if (own) return own;
   const e = ratingStore()[ratingKey(b)];
-  return e ? verifiedCover(e.c) : '';
+  if (e && verifiedCover(e.c)) return e.c;                  // Open Library first
+  const g = coverStore()[ratingKey(b)];
+  return g ? verifiedCover(g.g) : '';                       // then Google Books
+}
+/* Second cover source: Google Books, through the Worker (the key never reaches the page).
+   Asked when Open Library has no cover for the book, or did not answer in time (the usual
+   reason for a placeholder). Never for a book Open Library could not find at all (invented).
+   Answers are cached in this browser for 30 days (found) or 7 days (no cover), so a book is
+   never looked up twice; the Worker caches them for every visitor. No answer, a slow answer
+   or no key: nothing is cached and the placeholder stays. */
+const COVER_TIMEOUT_MS = 6000;
+const COVER_CACHE_KEY = 'pt_gcovers_v1', COVER_TTL_MS = 30 * 864e5, NO_COVER_TTL_MS = 7 * 864e5, COVER_CACHE_MAX = 400;
+let _coverCache = null;
+const _coverInflight = new Map();
+function coverStore(){
+  if (_coverCache) return _coverCache;
+  try { _coverCache = JSON.parse(localStorage.getItem(COVER_CACHE_KEY) || '{}') || {}; } catch (e) { _coverCache = {}; }
+  const now = Date.now();
+  for (const [k, v] of Object.entries(_coverCache)) if (!v || now - v.t > (v.g ? COVER_TTL_MS : NO_COVER_TTL_MS)) delete _coverCache[k];
+  return _coverCache;
+}
+function saveCoverStore(){
+  const c = coverStore(); const keys = Object.keys(c);
+  if (keys.length > COVER_CACHE_MAX) keys.sort((a, b) => c[a].t - c[b].t).slice(0, keys.length - COVER_CACHE_MAX).forEach(k => delete c[k]);
+  try { localStorage.setItem(COVER_CACHE_KEY, JSON.stringify(c)); } catch (e) {}
+}
+async function getGoogleCover(b){
+  const key = ratingKey(b);
+  const ol = ratingStore()[key];
+  if (ol && (ol.x || verifiedCover(ol.c))) return '';       // invented, or Open Library has a cover
+  const known = coverStore()[key];
+  if (known) return verifiedCover(known.g);                // looked up before
+  if (_coverInflight.has(key)) return _coverInflight.get(key);
+  const job = (async () => {
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), COVER_TIMEOUT_MS);
+    try {
+      const res = await fetch(PROXY_URL + '/cover?' + new URLSearchParams({ title: b.title, author: b.author || '' }), { signal: ctl.signal });
+      if (!res.ok) return '';
+      const d = await res.json();
+      if (d.status !== 'found' && d.status !== 'not_found') return '';   // key missing/rejected, busy, slow: try another time
+      const g = d.status === 'found' ? verifiedCover(d.cover) : '';
+      coverStore()[key] = { g, t: Date.now() }; saveCoverStore();
+      return g;
+    } catch (err) {
+      return '';
+    } finally {
+      clearTimeout(timer); _coverInflight.delete(key);
+    }
+  })();
+  _coverInflight.set(key, job);
+  return job;
 }
 // undefined = not looked up yet, null = no trustworthy rating, object = real rating
 function cachedRating(b){
@@ -2195,17 +2255,28 @@ function ratingSlotHTML(book){
   const r = cachedRating(book);
   return r === undefined ? `<span class="rating-slot" data-pending="1"></span>` : `<span class="rating-slot">${ratingInnerHTML(r)}</span>`;
 }
-// Look up ratings and covers for every card in `container` in parallel; onRating(card, rating, cover) runs for each result.
-function fillRatings(container, onRating){
+// Look up ratings and covers for every card in `container` in parallel; onRating(card, rating, cover, invented)
+// runs for each Open Library result, onCover(card, url) when Google Books supplies a missing cover.
+function fillRatings(container, onRating, onCover){
   container.querySelectorAll('.book-card[data-title]').forEach(card => {
     const slotEl = card.querySelector('.rating-slot');
     const book = { title: card.dataset.title, author: card.dataset.author };
-    if (slotEl && !slotEl.dataset.pending) { if (onRating) onRating(card, cachedRating(book) ?? null, bookCover(book), knownInvented(book)); return; }
+    const tryGoogle = (cover, invented) => {
+      if (cover || invented || verifiedCover(card.dataset.coverUrl)) return;
+      getGoogleCover(book).then(g => { if (g && card.isConnected) { setCardCover(card, g); if (onCover) onCover(card, g); } });
+    };
+    if (slotEl && !slotEl.dataset.pending) {
+      const c = bookCover(book), x = knownInvented(book);
+      if (onRating) onRating(card, cachedRating(book) ?? null, c, x);
+      tryGoogle(c, x); return;
+    }
     getBookInfo(book).then(info => {
-      if (!card.isConnected || info === undefined) return;
+      if (!card.isConnected) return;
+      if (info === undefined) { tryGoogle('', false); return; }  // Open Library did not answer: Google may still have the cover
       if (slotEl) { slotEl.innerHTML = ratingInnerHTML(info.r); delete slotEl.dataset.pending; }
       setCardCover(card, info.c);
       if (onRating) onRating(card, info.r, info.c, !!info.x);
+      tryGoogle(info.c, info.x);
     });
   });
 }
@@ -2300,7 +2371,15 @@ function renderDaily(){
   grid.querySelectorAll('.find-replacement-btn').forEach(btn => btn.addEventListener('click', () => fetchReplacement(+btn.closest('.book-card').dataset.slot)));
   attachBookActions();
   _renderedDailyId = d.id;
-  fillRatings(grid, dailyRatingArrived);
+  fillRatings(grid, dailyRatingArrived, dailyCoverArrived);
+}
+function dailyCoverArrived(card, url){
+  const d = todaysPicks(); if (!d) return;
+  const b = d.books[+card.dataset.slot];
+  if (!b || b.dismissed || normTitle(b.title) !== normTitle(card.dataset.title) || verifiedCover(b.cover_url)) return;
+  b.cover_url = verifiedCover(url);
+  (state.history || []).forEach(w => (w.books || []).forEach(h => { if (normTitle(h.title) === normTitle(b.title) && !verifiedCover(h.cover_url)) h.cover_url = b.cover_url; }));
+  saveState();
 }
 const MAX_AUTO_SWAPS = 2; // per slot per day, so low-rated suggestions cannot keep a card churning
 // Save each pick's real rating with today's picks (same value on every reload) and swap out low-rated ones.
@@ -2311,7 +2390,7 @@ function dailyRatingArrived(card, r, c, invented){
   if (!b || b.dismissed || normTitle(b.title) !== normTitle(card.dataset.title)) return;
   if (b.infoV !== INFO_VERSION || b.realRating === undefined) {
     b.realRating = r; b.infoV = INFO_VERSION;
-    b.cover_url = verifiedCover(c); // replaces Gemini's unchecked cover link
+    b.cover_url = verifiedCover(c) || verifiedCover(b.cover_url); // replaces Gemini's unchecked link, keeps a Google cover
     // History shows the same verified cover (or the placeholder).
     (state.history || []).forEach(w => (w.books || []).forEach(h => { if (normTitle(h.title) === normTitle(b.title)) h.cover_url = b.cover_url; }));
     saveState();
