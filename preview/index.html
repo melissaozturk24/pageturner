@@ -2083,8 +2083,8 @@ FOLLOW-UP: Return a JSON array of exactly ${ask} books, none of them on the OFF-
 const MIN_REAL_RATING = 3.5;     // books rated below this by real readers are swapped out
 const MIN_RATING_COUNT = 5;      // fewer ratings than this is too few to trust (no number shown)
 const RATING_TIMEOUT_MS = 8000;
-const RATING_CACHE_KEY = 'pt_bookinfo_v5', OLD_RATING_CACHE_KEYS = ['pt_ratings_v1', 'pt_bookinfo_v2', 'pt_bookinfo_v3', 'pt_bookinfo_v4'];
-const INFO_VERSION = 5;          // bump to re-check books saved with an older lookup
+const RATING_CACHE_KEY = 'pt_bookinfo_v6', OLD_RATING_CACHE_KEYS = ['pt_ratings_v1', 'pt_bookinfo_v2', 'pt_bookinfo_v3', 'pt_bookinfo_v4', 'pt_bookinfo_v5'];
+const INFO_VERSION = 6;          // bump to re-check books saved with an older lookup
 const RATING_TTL_MS = 30 * 864e5, NO_RATING_TTL_MS = 7 * 864e5, RATING_CACHE_MAX = 400;
 let _ratingCache = null;
 const _ratingInflight = new Map();
@@ -2131,11 +2131,12 @@ function bookCover(b){
    never looked up twice; the Worker caches them for every visitor. No answer, a slow answer
    or no key: nothing is cached and the placeholder stays. */
 const COVER_TIMEOUT_MS = 6000;
-const COVER_CACHE_KEY = 'pt_gcovers_v1', COVER_TTL_MS = 30 * 864e5, NO_COVER_TTL_MS = 7 * 864e5, COVER_CACHE_MAX = 400;
+const COVER_CACHE_KEY = 'pt_gcovers_v2', OLD_COVER_CACHE_KEYS = ['pt_gcovers_v1'], COVER_TTL_MS = 30 * 864e5, NO_COVER_TTL_MS = 7 * 864e5, COVER_CACHE_MAX = 400;
 let _coverCache = null;
 const _coverInflight = new Map();
 function coverStore(){
   if (_coverCache) return _coverCache;
+  try { OLD_COVER_CACHE_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {}
   try { _coverCache = JSON.parse(localStorage.getItem(COVER_CACHE_KEY) || '{}') || {}; } catch (e) { _coverCache = {}; }
   const now = Date.now();
   for (const [k, v] of Object.entries(_coverCache)) if (!v || now - v.t > (v.g ? COVER_TTL_MS : NO_COVER_TTL_MS)) delete _coverCache[k];
@@ -2146,31 +2147,38 @@ function saveCoverStore(){
   if (keys.length > COVER_CACHE_MAX) keys.sort((a, b) => c[a].t - c[b].t).slice(0, keys.length - COVER_CACHE_MAX).forEach(k => delete c[k]);
   try { localStorage.setItem(COVER_CACHE_KEY, JSON.stringify(c)); } catch (e) {}
 }
-async function getGoogleCover(b){
+// One Worker call answers both questions: a cover (if any) and whether Google Books has this
+// title by this author at all. Resolves to { g, e } (cover URL or '', exists true/false), or
+// undefined if Google Books could not be asked (no key, quota, slow): nothing is cached then.
+async function googleLookup(b){
   const key = ratingKey(b);
-  const ol = ratingStore()[key];
-  if (ol && (ol.x || verifiedCover(ol.c))) return '';       // invented, or Open Library has a cover
   const known = coverStore()[key];
-  if (known) return verifiedCover(known.g);                // looked up before
+  if (known && typeof known.e === 'boolean') return { g: verifiedCover(known.g), e: known.e };
   if (_coverInflight.has(key)) return _coverInflight.get(key);
   const job = (async () => {
     const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), COVER_TIMEOUT_MS);
     try {
       const res = await fetch(PROXY_URL + '/cover?' + new URLSearchParams({ title: b.title, author: b.author || '' }), { signal: ctl.signal });
-      if (!res.ok) return '';
+      if (!res.ok) return undefined;
       const d = await res.json();
-      if (d.status !== 'found' && d.status !== 'not_found') return '';   // key missing/rejected, busy, slow: try another time
-      const g = d.status === 'found' ? verifiedCover(d.cover) : '';
-      coverStore()[key] = { g, t: Date.now() }; saveCoverStore();
-      return g;
+      if (d.status !== 'found' && d.status !== 'not_found') return undefined;   // key missing/rejected, busy, slow
+      const out = { g: d.status === 'found' ? verifiedCover(d.cover) : '', e: d.book === 'found' || d.status === 'found' };
+      coverStore()[key] = { ...out, t: Date.now() }; saveCoverStore();
+      return out;
     } catch (err) {
-      return '';
+      return undefined;
     } finally {
       clearTimeout(timer); _coverInflight.delete(key);
     }
   })();
   _coverInflight.set(key, job);
   return job;
+}
+async function getGoogleCover(b){
+  const ol = ratingStore()[ratingKey(b)];
+  if (ol && (ol.x || verifiedCover(ol.c))) return '';       // invented, or Open Library has a cover
+  const r = await googleLookup(b);
+  return r ? r.g : '';
 }
 // undefined = not looked up yet, null = no trustworthy rating, object = real rating
 function cachedRating(b){
@@ -2217,9 +2225,15 @@ async function getBookInfo(b){
       for (const d of matches) { const ed = editionMatch(d); coverId = (ed && ed.cover_i) || d.cover_i || 0; if (coverId) break; }
       const c = coverId ? `https://covers.openlibrary.org/b/id/${coverId}-M.jpg` : '';
       // Open Library answered but has no book with this title (in any edition) by this author:
-      // treat it as invented (x: true). If Open Library did not answer, we never get here,
-      // nothing is decided and the book stays.
-      const x = !matches.length;
+      // ask Google Books too. Only if neither has it is the book treated as invented (x: true).
+      // If either could not be asked, nothing is decided, nothing is cached and the book stays.
+      let x = false;
+      if (!matches.length) {
+        clearTimeout(timer);
+        const g = await googleLookup(b);
+        if (g === undefined) return { r, c, x: false };
+        x = !g.e;
+      }
       ratingStore()[key] = { r, c, x, t: Date.now() }; saveRatingStore();
       return { r, c, x };
     } catch (e) {

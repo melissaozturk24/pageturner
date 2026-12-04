@@ -40,7 +40,7 @@ const corsHeaders = {
 };
 
 /* ── BOOK COVERS FROM GOOGLE BOOKS ─────────────────────────────────────
-   GET /cover?title=…&author=…  →  { cover: "https://books.google.com/…" | "", status }
+   GET /cover?title=…&author=…  →  { cover: "https://books.google.com/…" | "", status, book }
    The app asks here only when Open Library has no cover. The Google Books key stays in this
    Worker (secret GOOGLE_BOOKS_API_KEY). A cover is returned only for a volume whose title and
    author match, using the same rules as the app (functions copied from preview/index.html).
@@ -70,8 +70,10 @@ function byAuthor(names, author){
   const last = authorKey(author);
   return !last || (names || []).some(n => authorKey(n) === last || plainName(n).includes(plainName(author).split(/\s+/).pop()));
 }
-// Largest first. Google Books lists these only on the volume itself, not in search results.
-const IMAGE_SIZES = ['extraLarge', 'large', 'medium', 'small', 'thumbnail'];
+// Largest first, capped at "large" (about 800px wide: sharp on phones without multi-megabyte
+// files; extraLarge reached 1.3 MB in testing). Google Books lists these sizes only on the
+// volume itself, not in search results.
+const IMAGE_SIZES = ['large', 'medium', 'small', 'thumbnail'];
 function cleanImageUrl(u){
   if (typeof u !== 'string') return '';
   const url = new URL(u.replace(/^http:/, 'https:'));
@@ -126,11 +128,14 @@ async function findGoogleCover(title, author, env, signal){
   search.searchParams.set('q', q); search.searchParams.set('maxResults', '20'); search.searchParams.set('printType', 'books');
   search.searchParams.set('fields', 'items(id,volumeInfo(title,subtitle,authors,imageLinks))');
   const data = await gbFetch(search.toString(), env, signal);
-  // Only volumes with the same title and author (the app's rules), and only those Google shows a cover for.
-  const items = (data.items || []).filter(it => {
+  // Volumes with the same title and author (the app's rules). Any match means the book exists,
+  // which the app uses before treating a pick as invented; covers come from those that show one.
+  const matched = (data.items || []).filter(it => {
     const v = it.volumeInfo || {};
-    return v.imageLinks && (sameTitle(v.title, title) || (v.subtitle && sameTitle(v.title + ': ' + v.subtitle, title))) && byAuthor(v.authors, author);
+    return (sameTitle(v.title, title) || (v.subtitle && sameTitle(v.title + ': ' + v.subtitle, title))) && byAuthor(v.authors, author);
   });
+  const exists = matched.length > 0;
+  const items = matched.filter(it => it.volumeInfo.imageLinks);
   for (const it of items.slice(0, 3)) {
     // The search result lists only small sizes; the volume itself lists the larger ones.
     const vol = await gbFetch(GB_API + '/' + encodeURIComponent(it.id) + '?fields=volumeInfo/imageLinks', env, signal);
@@ -138,11 +143,11 @@ async function findGoogleCover(title, author, env, signal){
     for (const size of IMAGE_SIZES) {
       const url = cleanImageUrl(links[size]); if (!url) continue;
       const verdict = await checkImage(url, signal);
-      if (verdict === 'ok') return url;
+      if (verdict === 'ok') return { cover: url, exists };
       if (verdict === 'volume') break; // a scanned page: smaller sizes are the same page
     }
   }
-  return '';
+  return { cover: '', exists };
 }
 async function handleCover(request, env, ctx){
   const url = new URL(request.url);
@@ -152,16 +157,17 @@ async function handleCover(request, env, ctx){
   if (!env.GOOGLE_BOOKS_API_KEY) return json({ cover: '', status: 'unavailable' }, 200, { 'Cache-Control': 'no-store' });
   const key = normTitle(title) + '|' + authorKey(author);
   const mem = memCovers.get(key);
-  if (mem && mem.until > Date.now()) return json({ cover: mem.cover, status: mem.cover ? 'found' : 'not_found' }, 200);
-  const cacheReq = new Request('https://cover-cache.pageturner.invalid/v3/' + encodeURIComponent(key)); // v3: page-scan check
+  if (mem && mem.until > Date.now()) return json(mem.body, 200);
+  const cacheReq = new Request('https://cover-cache.pageturner.invalid/v4/' + encodeURIComponent(key)); // v4: "large" cap, book field
   try { const hit = await caches.default.match(cacheReq); if (hit) return json(await hit.json(), 200); } catch (e) {}
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), COVER_BUDGET_MS);
   try {
-    const cover = await findGoogleCover(title, author, env, ctl.signal);
+    const { cover, exists } = await findGoogleCover(title, author, env, ctl.signal);
     const ttl = cover ? COVER_TTL_FOUND_S : COVER_TTL_NONE_S;
-    const body = { cover, status: cover ? 'found' : 'not_found' };
+    // status: is there a cover; book: does Google Books have this title by this author at all
+    const body = { cover, status: cover ? 'found' : 'not_found', book: exists ? 'found' : 'not_found' };
     if (memCovers.size >= MEM_MAX) memCovers.delete(memCovers.keys().next().value);
-    memCovers.set(key, { cover, until: Date.now() + ttl * 1000 });
+    memCovers.set(key, { body, until: Date.now() + ttl * 1000 });
     // Shared with every visitor through Cloudflare's cache (works on workers.dev, checked in testing).
     const store = caches.default.put(cacheReq, new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=' + ttl } })).catch(() => {});
     if (ctx && ctx.waitUntil) ctx.waitUntil(store);
