@@ -1740,7 +1740,7 @@ async function startOver(){
     yes: 'Erase everything', danger: true
   });
   if (!ok) return;
-  try { localStorage.removeItem('pt_v3'); localStorage.removeItem(RATING_CACHE_KEY); localStorage.removeItem(COVER_CACHE_KEY); } catch (e) {}
+  try { localStorage.removeItem('pt_v3'); localStorage.removeItem(RATING_CACHE_KEY); localStorage.removeItem(COVER_CACHE_KEY); localStorage.removeItem(POP_KEY); _pops = null; } catch (e) {}
   try { sessionStorage.setItem('pt_flash', 'Everything was erased. Welcome to Pageturner!'); } catch (e) {}
   location.href = location.pathname; // fresh start, with onboarding
 }
@@ -2008,8 +2008,10 @@ function pickNew(books, blocked, need){
    2. The editable list of hyped recent titles below.
    3. Gemini's own estimate (p, 1-5), asked for in the same request. Needed because Open Library
       under-counts many big books (The Dry: 60 readers; The Rose Code: 65), so low numbers alone
-      are not proof of a hidden gem. A Hidden gem needs low numbers AND p of 1-2. */
-const POP_BESTSELLER = 4, POP_GEM_MAX = 2;       // Gemini p at or above 4: Bestseller; gem only at 2 or below
+      are not proof of a hidden gem. A Hidden gem needs low numbers AND p of 1-2; p of 5 is a
+      Bestseller. Gemini rates its own suggestions inconsistently (the same book 3 one time, 4 the
+      next), so only the extremes count, and the first estimate for a book is remembered. */
+const POP_BESTSELLER = 5, POP_GEM_MAX = 2;       // Gemini p of 5: Bestseller; gem only at 2 or below
 const BESTSELLER_READERS = 750, BESTSELLER_RATINGS = 100;   // at or above either: Bestseller
 const GEM_MAX_READERS = 100, GEM_MAX_RATINGS = 10;          // below both: Hidden gem; otherwise Known
 // EDITABLE: the most hyped titles of recent years, always treated as Bestseller. Recent hits are
@@ -2035,7 +2037,7 @@ function onHypeList(b){ return HYPED_TITLES.some(([t, a]) => sameTitle(t, b.titl
 function hypeOf(b, info){
   if (onHypeList(b)) return 'Bestseller';
   const pop = popOf(b);
-  if (pop >= POP_BESTSELLER) return 'Bestseller';  // Gemini: widely read or a major bestseller
+  if (pop >= POP_BESTSELLER) return 'Bestseller';  // Gemini: a major bestseller
   if (!info || info.x) return '';
   const h = info.h || { rd: 0, rc: 0 };     // found only on Google Books: no Open Library readers
   if (h.rd >= BESTSELLER_READERS || h.rc >= BESTSELLER_RATINGS) return 'Bestseller';
@@ -2046,6 +2048,19 @@ function hypeOf(b, info){
 }
 // Gemini's estimate of how widely read a book already is (1 little-known … 5 major bestseller); 0 if unknown.
 function popOf(b){ const p = Math.round(Number(b && b.pop)); return p >= 1 && p <= 5 ? p : 0; }
+// The first estimate for each book is kept, so its label does not change from one search to the next.
+const POP_KEY = 'pt_pop_v1', POP_MAX = 600;
+let _pops = null;
+function rememberPop(b){
+  if (!_pops) { try { _pops = JSON.parse(localStorage.getItem(POP_KEY) || '{}') || {}; } catch (e) { _pops = {}; } }
+  const k = ratingKey(b), known = popOf({ pop: _pops[k] });
+  if (known) { b.pop = known; return b; }
+  if (!popOf(b)) return b;
+  _pops[k] = popOf(b);
+  const keys = Object.keys(_pops); if (keys.length > POP_MAX) keys.slice(0, keys.length - POP_MAX).forEach(x => delete _pops[x]);
+  try { localStorage.setItem(POP_KEY, JSON.stringify(_pops)); } catch (e) {}
+  return b;
+}
 function cachedInfo(b){ return ratingStore()[ratingKey(b)]; }
 // Reader's choice: 'hidden' (default: never bestsellers), 'mix' (at most one), 'all'.
 function hypeSetting(){ return ['hidden', 'mix', 'all'].includes(state.profile.hype) ? state.profile.hype : 'hidden'; }
@@ -2110,7 +2125,7 @@ function acceptable(b, info, mode){
 function rankCandidates(list, mode){
   const ok = list.filter(b => acceptable(b, b._info, mode));
   // Best match first; a small nudge for hidden gems and for books already checked.
-  const score = (b, i) => (b.match || 0) + (b.hype === 'Hidden gem' ? 3 : 0) - (b.hype === '' ? 2 : 0) - i * 0.01;
+  const score = (b, i) => (b.match || 0) + (b.hype === 'Hidden gem' ? 5 : 0) - (b.hype === '' ? 2 : 0) - i * 0.01;
   const ranked = ok.map((b, i) => [b, score(b, i)]).sort((x, y) => y[1] - x[1]).map(x => x[0]);
   if (mode !== 'mix') return ranked;
   let best = 0;
@@ -2118,7 +2133,7 @@ function rankCandidates(list, mode){
 }
 async function matchmake(prompt, { need, signal, extraBlocked } = {}){
   const mode = hypeSetting();
-  const raw = extractBooks(await callClaude(prompt, { signal })).map(toBook).filter(b => b && b.title);
+  const raw = extractBooks(await callClaude(prompt, { signal })).map(toBook).filter(b => b && b.title).map(rememberPop);
   const { kept, rejected } = pickNew(raw.map(cleanBook), seenTitleSet(extraBlocked), 99);
   if (rejected.length) console.info('[no repeats] removed:', rejected.join(' | '));
   if (!kept.length) throw new RequestError('no_new_books', 'Every suggestion was already seen');
