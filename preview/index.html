@@ -290,6 +290,33 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
 .auth-btn.secondary:hover{background:var(--surf-3);}
 .auth-switch{text-align:center;margin-top:1.2rem;font-size:13px;color:var(--ink-4);}
 .auth-switch button{background:none;border:none;cursor:pointer;color:var(--pink-dark);font-size:13px;font-weight:500;}
+#heroSection{padding:3.2rem 2rem 2.4rem;}
+.finder-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-top:.2rem;}
+@media (max-width:600px){.finder-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;}}
+.finder{padding-top:1.6rem;}
+.finder-label{display:block;font-family:'Playfair Display',serif;font-size:1.25rem;color:var(--ink);margin-bottom:.7rem;}
+.finder-examples{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:.8rem 0 1rem;}
+.finder-examples-label{font-size:12px;color:var(--ink-4);margin-right:2px;}
+.example-chip{background:var(--surf-2);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font:400 12.5px 'Inter',sans-serif;color:var(--ink-2);cursor:pointer;}
+.example-chip:hover{background:var(--pink-light);border-color:var(--pink-mid);}
+.finder-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:1.4rem;}
+.slump-link{background:none;border:none;cursor:pointer;font:500 13px 'Inter',sans-serif;color:var(--pink-dark);padding:4px 0;}
+.slump-link:hover{text-decoration:underline;}
+.finder-refine{border-top:1px solid var(--border);padding-top:1.2rem;}
+.finder-refine-title{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-4);margin-bottom:1rem;}
+.hype-setting{display:flex;flex-direction:column;gap:6px;margin-top:1.2rem;padding:1rem 1.2rem;background:var(--surf-2);border-radius:10px;border:1px solid var(--border);}
+.hype-setting label{font-size:13px;color:var(--ink);cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;}
+.hype-setting label b{font-weight:500;}
+.hype-setting label span{font-size:11.5px;color:var(--ink-4);font-weight:300;}
+.hype-badge{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-radius:20px;padding:2px 8px;border:1px solid var(--border-2);color:var(--ink-3);background:var(--surf-2);}
+.hype-gem{background:var(--pink-light);border-color:var(--pink-mid);color:var(--pink-dark);}
+.hype-bestseller{background:var(--surf-3);}
+.gem-grid{grid-template-columns:minmax(0,260px)!important;}
+.books-title{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:var(--ink);letter-spacing:-.02em;margin-bottom:.8rem;}
+.books-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:1.6rem;}
+.books-tab{background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;font:400 14px 'Inter',sans-serif;color:var(--ink-3);padding:8px 14px;margin-bottom:-1px;}
+.books-tab.active{color:var(--ink);font-weight:500;border-bottom-color:var(--ink);}
+.result-why{font-size:12.5px;color:var(--ink-2);line-height:1.5;margin-top:4px;}
 .device-note{font-size:12.5px;color:var(--ink-3);line-height:1.6;font-weight:300;background:var(--surf-2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:1rem 0 0;}
 .optional{font-weight:300;color:var(--ink-4);}
 .import-hint{font-size:12px;color:var(--ink-4);margin-top:1.2rem;font-weight:300;}
@@ -475,11 +502,8 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
   </div>
   <button class="nav-toggle" id="navToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
   <div class="nav-links" id="navLinks">
-    <button class="nav-btn active" onclick="showPage('home')" id="nav-home">Daily Picks</button>
-    <button class="nav-btn" onclick="showPage('search')" id="nav-search">Find a Book</button>
-    <button class="nav-btn" onclick="showPage('tbr')" id="nav-tbr">TBR List</button>
-    <button class="nav-btn" onclick="showPage('tracker')" id="nav-tracker">Journal</button>
-    <button class="nav-btn" onclick="showPage('history')" id="nav-history">History</button>
+    <button class="nav-btn active" onclick="showPage('home')" id="nav-home">Find a book</button>
+    <button class="nav-btn" onclick="showPage('tbr')" id="nav-books">My books</button>
     <button class="nav-btn" onclick="showPage('about')" id="nav-about">About</button>
     <button class="nav-signin" onclick="showPage('account')" id="nav-account">My profile</button>
   </div>
@@ -488,107 +512,43 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
 <!-- HOME PAGE -->
 <div class="page active" id="page-home">
   <div class="hero" id="heroSection">
-    <span class="hero-tag">Find the book you will not be able to put down</span>
-    <h1>The book that will obsess you<br>is out there. <em>We find it.</em></h1>
-    <p class="hero-sub">Because finding a book that genuinely grips you should not take this long.</p>
-    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-      <button class="btn-primary" onclick="openOnboard()">Build my taste profile</button>
-      <button class="btn-ghost" onclick="scrollToRecs()">See my daily picks</button>
-    </div>
+    <span class="hero-tag">Beyond the usual recommendations</span>
+    <h1>The book you're craving<br>is rarely the one <em>everyone recommends.</em></h1>
+    <p class="hero-sub">Describe what you want to read. Pageturner looks past the bestseller lists and finds well-loved books that fit exactly.</p>
   </div>
-  <main id="recsSection">
-    <div class="date-row">
-      <span class="date-text" id="todayDate"></span>
-      <span style="color:var(--border-2);margin:0 4px;">&mdash;</span>
-      <span style="font-size:11.5px;color:var(--ink-4);font-weight:300;">Your daily reading list</span>
-    </div>
-
-    <!-- SLUMP RESCUE ENTRY POINT -->
-    <div style="background:var(--surf-2);border:1px solid var(--border);border-radius:14px;padding:1.2rem 1.6rem;margin-bottom:2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
-      <div>
-        <div style="font-size:13.5px;font-weight:500;color:var(--ink);margin-bottom:3px;">In a reading slump?</div>
-        <div style="font-size:12.5px;color:var(--ink-4);font-weight:300;">Three questions. We find the book that gets you reading again.</div>
-      </div>
-      <button class="btn-ghost" onclick="showPage('slump')" style="white-space:nowrap;font-size:13px;padding:10px 20px;">Get unstuck</button>
-    </div>
-
-    <div id="tasteInsightWrap" style="display:none;"></div>
-
-    <!-- DAILY MOOD QUESTION -->
-    <div id="moodSelector" style="margin-bottom:2rem;">
-      <div style="font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-4);margin-bottom:.9rem;">What are you in the mood for today?</div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="moodOptions">
-        <button class="mood-btn" data-mood="Something I cannot put down — gripping, propulsive, impossible to stop" onclick="selectMood(this)">Can't put it down</button>
-        <button class="mood-btn" data-mood="Something that will move me emotionally — I want to feel deeply" onclick="selectMood(this)">Emotionally moving</button>
-        <button class="mood-btn" data-mood="Something intellectually engaging — ideas, complexity, a book that makes me think" onclick="selectMood(this)">Intellectually engaging</button>
-        <button class="mood-btn" data-mood="Something easy and absorbing — I want to escape without effort" onclick="selectMood(this)">Easy and absorbing</button>
-        <button class="mood-btn" data-mood="Something dark and intense — uncomfortable, unsettling, morally complex" onclick="selectMood(this)">Dark and intense</button>
-        <button class="mood-btn" data-mood="Surprise me — I trust you, just make it excellent" onclick="selectMood(this)">Surprise me</button>
-      </div>
-      <!-- Shown after mood is selected -->
-      <div id="moodSelected" style="display:none;margin-top:.8rem;display:none;align-items:center;gap:10px;">
-        <span style="font-size:12px;color:var(--ink-4);font-weight:300;">Today's mood:</span>
-        <span id="moodSelectedLabel" style="font-size:12px;font-weight:500;color:var(--ink);background:var(--surf-3);border:1px solid var(--border-2);border-radius:20px;padding:3px 12px;"></span>
-        <button onclick="changeMood()" style="background:none;border:none;cursor:pointer;font-size:12px;color:var(--ink-4);font-family:'Inter',sans-serif;text-decoration:underline;padding:0;">Change</button>
-      </div>
-    </div>
-    <div class="section-head">
-      <div>
-        <div class="section-title">Today's Picks</div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:5px;">
-          <div class="section-sub" id="dailyPicksSub">Chosen for your taste — never a book you've already seen</div>
-          <span id="popularFilterBadge" style="display:none;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:var(--surf-3);color:var(--ink-3);border:1px solid var(--border-2);border-radius:20px;padding:2px 10px;">Filter on</span>
-        </div>
-      </div>
-      <button class="section-action" onclick="loadDailyRecs()" id="refreshBtn">Refresh</button>
-    </div>
-    <div class="load-status" id="dailyStatus" role="status" aria-live="polite" hidden></div>
-    <div class="books-grid" id="dailyBooks"></div>
-  </main>
-</div>
-
-<!-- EXPLORE PAGE -->
-<div class="page" id="page-search">
-  <main>
+  <main class="finder" id="finderSection">
     <div id="moreLikeHeader" style="display:none;"></div>
-
-    <div class="section-head" style="margin-bottom:.3rem;">
-      <div>
-        <div class="section-title">Find Your Next Obsession</div>
-        <div class="section-sub">Describe what you are craving. The more specific, the better the match.</div>
-      </div>
-    </div>
-    <p style="font-size:13px;color:var(--ink-4);font-weight:300;margin-bottom:1.8rem;max-width:640px;">Use one input or all three together. Every criterion is treated as a hard filter — not a loose suggestion. We tell you honestly when a perfect match does not exist.</p>
-
     <div class="search-panel" id="searchPanel">
+      <label class="finder-label" for="search-description">Describe the book you're craving</label>
+      <textarea class="field-textarea" id="search-description" placeholder="e.g. A quiet, atmospheric mystery in a remote village where everyone is hiding something" style="min-height:88px;"></textarea>
+      <div class="finder-examples" id="finderExamples">
+        <span class="finder-examples-label">Try:</span>
+        <button type="button" class="example-chip" data-q="A quiet, atmospheric mystery in a remote village where everyone is hiding something">A remote-village mystery</button>
+        <button type="button" class="example-chip" data-q="A warm, funny novel about an unlikely friendship that starts late in life">An unlikely late-life friendship</button>
+        <button type="button" class="example-chip" data-q="A family saga told across three generations, with a secret that surfaces slowly">A slow-burning family secret</button>
+        <button type="button" class="example-chip" data-q="Thoughtful science fiction about first contact that feels scientifically plausible">Plausible first contact</button>
+        <button type="button" class="example-chip" data-q="Narrative non-fiction about a forgotten historical event that reads like a novel">Forgotten history, told like a novel</button>
+      </div>
+      <div class="finder-actions">
+        <button class="btn-primary" onclick="runSearch()" id="searchBtn">Find my books</button>
+        <button type="button" class="slump-link" onclick="showPage('slump')">In a reading slump? Start here &rarr;</button>
+      </div>
 
-      <!-- MODE 1: STORYLINE -->
+      <div class="finder-refine">
+        <div class="finder-refine-title">Refine (optional)</div>
+      <!-- MODE 2: EMOTIONAL EXPERIENCE -->
       <div class="explore-mode-block">
         <div class="explore-mode-label">
           <span class="explore-mode-num">01</span>
           <div>
-            <div class="explore-mode-title">Storyline</div>
-            <div class="explore-mode-desc">Describe the specific plot situation you want. Be as precise as you like — the more unusual the better.</div>
-          </div>
-        </div>
-        <textarea class="field-textarea" id="search-description" placeholder="e.g. A woman discovers her entire identity was fabricated by someone she trusted. She has to decide whether to expose the truth knowing it will destroy people she loves." style="min-height:96px;"></textarea>
-      </div>
-
-      <div class="explore-mode-divider"></div>
-
-      <!-- MODE 2: EMOTIONAL EXPERIENCE -->
-      <div class="explore-mode-block">
-        <div class="explore-mode-label">
-          <span class="explore-mode-num">02</span>
-          <div>
-            <div class="explore-mode-title">Emotional experience</div>
+            <div class="explore-mode-title">How it should feel</div>
             <div class="explore-mode-desc">What do you want to feel while reading? Select all that apply.</div>
           </div>
         </div>
         <div class="tags-row" id="emotionTags">
           <span class="tag-pill" onclick="toggleExploreTag(this,'emotion','completely absorbed — I forget where I am')">Completely absorbed</span>
           <span class="tag-pill" onclick="toggleExploreTag(this,'emotion','sustained tension — I cannot stop reading')">Can not stop reading</span>
-          <span class="tag-pill" onclick="toggleExploreTag(this,'emotion','emotionally devastated in a cathartic way')">Emotionally devastated</span>
+          <span class="tag-pill" onclick="toggleExploreTag(this,'emotion','deeply moved, in a cathartic way')">Deeply moved</span>
           <span class="tag-pill" onclick="toggleExploreTag(this,'emotion','intellectually stimulated — I am piecing something together')">Intellectually stimulated</span>
           <span class="tag-pill" onclick="toggleExploreTag(this,'emotion','unsettled and paranoid — I do not know who to trust')">Unsettled and paranoid</span>
           <span class="tag-pill" onclick="toggleExploreTag(this,'emotion','romantic tension that makes me anxious for the characters')">Romantic tension</span>
@@ -601,28 +561,28 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
         </div>
       </div>
 
-      <div class="explore-mode-divider"></div>
 
+      <div class="explore-mode-divider"></div>
       <!-- MODE 3: TROPES & DYNAMICS — genre-aware -->
       <div class="explore-mode-block">
         <div class="explore-mode-label">
-          <span class="explore-mode-num">03</span>
+          <span class="explore-mode-num">02</span>
           <div>
-            <div class="explore-mode-title">Tropes and dynamics</div>
+            <div class="explore-mode-title">Story elements</div>
             <div class="explore-mode-desc">Select by genre category — or mix across genres.</div>
           </div>
         </div>
 
         <!-- Trope genre tabs -->
         <div class="trope-tabs" id="tropeTabs">
-          <button class="trope-tab active" onclick="switchTropeTab(this,'romance')">Romance</button>
-          <button class="trope-tab" onclick="switchTropeTab(this,'thriller')">Thriller / Mystery</button>
-          <button class="trope-tab" onclick="switchTropeTab(this,'fantasy')">Fantasy / Sci-Fi</button>
-          <button class="trope-tab" onclick="switchTropeTab(this,'literary')">Literary</button>
+          <button class="trope-tab active" onclick="switchTropeTab(this,'literary')">Literary</button>
+          <button class="trope-tab" onclick="switchTropeTab(this,'thriller')">Thriller &amp; mystery</button>
+          <button class="trope-tab" onclick="switchTropeTab(this,'fantasy')">Fantasy &amp; sci-fi</button>
+          <button class="trope-tab" onclick="switchTropeTab(this,'romance')">Romance</button>
           <button class="trope-tab" onclick="switchTropeTab(this,'horror')">Horror</button>
         </div>
 
-        <div id="tropes-romance" class="trope-panel">
+        <div id="tropes-romance" class="trope-panel" style="display:none;">
           <div class="tags-row">
             <span class="tag-pill" onclick="toggleExploreTag(this,'trope','enemies to lovers')">Enemies to lovers</span>
             <span class="tag-pill" onclick="toggleExploreTag(this,'trope','slow burn')">Slow burn</span>
@@ -678,14 +638,14 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
           </div>
         </div>
 
-        <div id="tropes-literary" class="trope-panel" style="display:none;">
+        <div id="tropes-literary" class="trope-panel">
           <div class="tags-row">
             <span class="tag-pill" onclick="toggleExploreTag(this,'trope','character study — plot is secondary to interiority')">Character study</span>
             <span class="tag-pill" onclick="toggleExploreTag(this,'trope','non-linear structure')">Non-linear structure</span>
             <span class="tag-pill" onclick="toggleExploreTag(this,'trope','experimental form — unusual narrative style')">Experimental form</span>
             <span class="tag-pill" onclick="toggleExploreTag(this,'trope','unreliable memory — narrator misremembers or hides things')">Unreliable memory</span>
             <span class="tag-pill" onclick="toggleExploreTag(this,'trope','generational saga — family across decades')">Generational saga</span>
-            <span class="tag-pill" onclick="toggleExploreTag(this,'trope','quiet devastation — nothing dramatic happens but it destroys you')">Quiet devastation</span>
+            <span class="tag-pill" onclick="toggleExploreTag(this,'trope','quiet emotional weight — little happens, but it stays with you')">Quiet emotional weight</span>
             <span class="tag-pill" onclick="toggleExploreTag(this,'trope','immigrant or diaspora experience')">Diaspora story</span>
             <span class="tag-pill" onclick="toggleExploreTag(this,'trope','autofiction — based closely on the authors life')">Autofiction</span>
             <span class="tag-pill" onclick="toggleExploreTag(this,'trope','epistolary — told through letters or documents')">Epistolary</span>
@@ -709,10 +669,10 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
         </div>
       </div>
 
-      <div class="explore-mode-divider"></div>
 
+      <div class="explore-mode-divider"></div>
       <!-- FILTERS ROW -->
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1rem;margin-top:.2rem;">
+      <div class="finder-filters">
         <div>
           <span class="field-label">Genre</span>
           <select class="field-select" id="search-genre">
@@ -742,43 +702,82 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
         </div>
       </div>
 
-      <!-- HYPE FILTER -->
-      <div style="display:flex;align-items:center;gap:10px;margin-top:1.2rem;padding:1rem 1.2rem;background:var(--surf-2);border-radius:10px;border:1px solid var(--border);">
-        <div style="position:relative;width:36px;height:20px;flex-shrink:0;">
-          <input type="checkbox" id="hypeFilter" style="opacity:0;position:absolute;width:100%;height:100%;margin:0;cursor:pointer;z-index:2;">
-          <div id="hypeToggleTrack" style="position:absolute;inset:0;background:var(--border-2);border-radius:10px;transition:background .2s;pointer-events:none;"></div>
-          <div id="hypeToggleThumb" style="position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.2);"></div>
-        </div>
-        <div>
-          <div style="font-size:13px;font-weight:500;color:var(--ink);">Filter out widely-recommended books</div>
-          <div style="font-size:11.5px;color:var(--ink-4);font-weight:300;">Avoids books that have been heavily promoted or recommended everywhere recently — unless long-term reader satisfaction is genuinely exceptional</div>
-        </div>
-      </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.4rem;">
+      <div class="hype-setting" role="radiogroup" aria-label="Popularity">
+        <span class="field-label">Popularity</span>
+        <label><input type="radio" name="hypeMode" value="hidden" checked onchange="setHypeMode(this.value)"> <b>Hidden gems first</b> <span>well-loved books beyond the usual recommendations, never bestsellers</span></label>
+        <label><input type="radio" name="hypeMode" value="mix" onchange="setHypeMode(this.value)"> <b>Mix</b> <span>mostly lesser-known, at most one bestseller</span></label>
+        <label><input type="radio" name="hypeMode" value="all" onchange="setHypeMode(this.value)"> <b>Include bestsellers</b> <span>the best match, however popular</span></label>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.2rem;">
         <button class="section-action" onclick="clearExploreSearch()">Clear all</button>
-        <button class="btn-primary" onclick="runSearch()" id="searchBtn">Find my books</button>
+        <button class="btn-primary" onclick="runSearch()">Find my books</button>
+      </div>
       </div>
     </div>
-
     <div id="searchResults"></div>
+  </main>
+  <main id="recsSection">
+    <div class="date-row">
+      <span class="date-text" id="todayDate"></span>
+      <span style="color:var(--border-2);margin:0 4px;">&mdash;</span>
+      <span style="font-size:11.5px;color:var(--ink-4);font-weight:300;">Today's hidden gem</span>
+    </div>
+
+    <div id="tasteInsightWrap" style="display:none;"></div>
+
+    <!-- DAILY MOOD QUESTION -->
+    <div id="moodSelector" style="margin-bottom:2rem;">
+      <div style="font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-4);margin-bottom:.9rem;">What are you in the mood for today?</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="moodOptions">
+        <button class="mood-btn" data-mood="Something I cannot put down — gripping, propulsive, impossible to stop" onclick="selectMood(this)">Can't put it down</button>
+        <button class="mood-btn" data-mood="Something that will move me emotionally — I want to feel deeply" onclick="selectMood(this)">Emotionally moving</button>
+        <button class="mood-btn" data-mood="Something intellectually engaging — ideas, complexity, a book that makes me think" onclick="selectMood(this)">Intellectually engaging</button>
+        <button class="mood-btn" data-mood="Something easy and absorbing — I want to escape without effort" onclick="selectMood(this)">Easy and absorbing</button>
+        <button class="mood-btn" data-mood="Something dark and intense — uncomfortable, unsettling, morally complex" onclick="selectMood(this)">Dark and intense</button>
+        <button class="mood-btn" data-mood="Surprise me — I trust you, just make it excellent" onclick="selectMood(this)">Surprise me</button>
+      </div>
+      <!-- Shown after mood is selected -->
+      <div id="moodSelected" style="display:none;margin-top:.8rem;display:none;align-items:center;gap:10px;">
+        <span style="font-size:12px;color:var(--ink-4);font-weight:300;">Today's mood:</span>
+        <span id="moodSelectedLabel" style="font-size:12px;font-weight:500;color:var(--ink);background:var(--surf-3);border:1px solid var(--border-2);border-radius:20px;padding:3px 12px;"></span>
+        <button onclick="changeMood()" style="background:none;border:none;cursor:pointer;font-size:12px;color:var(--ink-4);font-family:'Inter',sans-serif;text-decoration:underline;padding:0;">Change</button>
+      </div>
+    </div>
+    <div class="section-head">
+      <div>
+        <div class="section-title">Today's hidden gem</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:5px;">
+          <div class="section-sub" id="dailyPicksSub">One well-loved book you are unlikely to have seen recommended, chosen for your taste</div>
+        </div>
+      </div>
+      <button class="section-action" onclick="loadDailyRecs()" id="refreshBtn">Another one</button>
+    </div>
+    <div class="load-status" id="dailyStatus" role="status" aria-live="polite" hidden></div>
+    <div class="books-grid gem-grid" id="dailyBooks"></div>
   </main>
 </div>
 
 <!-- TBR PAGE -->
 <div class="page" id="page-tbr">
   <main>
+    <div class="books-title">My books</div>
+    <div class="books-tabs" role="tablist" aria-label="My books">
+      <button role="tab" class="books-tab active" onclick="showPage('tbr')">Saved</button>
+      <button role="tab" class="books-tab" onclick="showPage('tracker')">Read</button>
+      <button role="tab" class="books-tab" onclick="showPage('history')">Seen</button>
+    </div>
     <div class="section-head">
       <div>
-        <div class="section-title">To Be Read</div>
-        <div class="section-sub">Books you saved. No algorithm, no rankings — just yours.</div>
+        <div class="section-title">Saved</div>
+        <div class="section-sub">Books you want to read. No algorithm, no rankings — just yours.</div>
       </div>
-      <button class="section-action" onclick="showPage('search')">Find a book</button>
+      <button class="section-action" onclick="showPage('home')">Find a book</button>
     </div>
     <div class="tbr-grid" id="tbrGrid">
       <div class="empty-state" style="grid-column:1/-1;">
         <div class="empty-title">Your TBR list is empty</div>
-        <div class="empty-sub">Save any book from your daily picks or a search to add it here</div>
+        <div class="empty-sub">Save any book from a search or today's hidden gem to add it here</div>
       </div>
     </div>
   </main>
@@ -787,17 +786,23 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
 <!-- HISTORY PAGE -->
 <div class="page" id="page-history">
   <main>
+    <div class="books-title">My books</div>
+    <div class="books-tabs" role="tablist" aria-label="My books">
+      <button role="tab" class="books-tab" onclick="showPage('tbr')">Saved</button>
+      <button role="tab" class="books-tab" onclick="showPage('tracker')">Read</button>
+      <button role="tab" class="books-tab active" onclick="showPage('history')">Seen</button>
+    </div>
     <div class="section-head">
       <div>
-        <div class="section-title">Reading History</div>
-        <div class="section-sub">Every book we have shown you — we leave these out of future picks</div>
+        <div class="section-title">Seen</div>
+        <div class="section-sub">Every book we have shown you — we leave these out of future suggestions</div>
       </div>
       <button class="section-action" onclick="clearHistory()">Clear history</button>
     </div>
     <div id="historyContent">
       <div class="empty-state">
         <div class="empty-title">No history yet</div>
-        <div class="empty-sub">Every book shown in your daily picks is logged here and permanently excluded from future recommendations</div>
+        <div class="empty-sub">Every book we show you is logged here and left out of future suggestions</div>
       </div>
     </div>
   </main>
@@ -806,9 +811,15 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
 <!-- READING TRACKER PAGE -->
 <div class="page" id="page-tracker">
   <main>
+    <div class="books-title">My books</div>
+    <div class="books-tabs" role="tablist" aria-label="My books">
+      <button role="tab" class="books-tab" onclick="showPage('tbr')">Saved</button>
+      <button role="tab" class="books-tab active" onclick="showPage('tracker')">Read</button>
+      <button role="tab" class="books-tab" onclick="showPage('history')">Seen</button>
+    </div>
     <div class="section-head">
       <div>
-        <div class="section-title">Your private reading record</div>
+        <div class="section-title">Read</div>
         <div class="section-sub">Your private reading record — every book, your rating, your thoughts</div>
       </div>
       <button class="btn-primary" onclick="openAddBook()">+ Add a book</button>
@@ -876,7 +887,7 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
       <div class="section-head">
         <div>
           <div class="section-title" id="accountName">My profile</div>
-          <div class="section-sub">The more you tell us, the better we get at finding books that will obsess you</div>
+          <div class="section-sub">The more you tell us, the more precisely we can match what you are looking for</div>
         </div>
         <div style="display:flex;gap:8px;">
           <button class="btn-primary" onclick="saveProfile()">Save changes</button>
@@ -966,16 +977,12 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
           <span class="tag-pill" data-val="balanced" onclick="setDiscovery(this)">Mix familiar and new</span>
           <span class="tag-pill" data-val="adventurous" onclick="setDiscovery(this)">Surprise me</span>
         </div>
-        <div style="display:flex;align-items:center;gap:12px;margin-top:1.2rem;padding:1rem 1.2rem;background:var(--surf-2);border-radius:10px;border:1px solid var(--border);">
-          <div style="position:relative;width:36px;height:20px;flex-shrink:0;">
-            <input type="checkbox" id="profileHypeFilter" style="opacity:0;position:absolute;width:100%;height:100%;margin:0;cursor:pointer;z-index:2;">
-            <div id="profileHypeTrack" style="position:absolute;inset:0;background:var(--border-2);border-radius:10px;transition:background .2s;pointer-events:none;"></div>
-            <div id="profileHypeThumb" style="position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.2);"></div>
-          </div>
-          <div>
-            <div style="font-size:13px;font-weight:500;color:var(--ink);">Filter out widely-recommended books</div>
-            <div style="font-size:11.5px;color:var(--ink-4);font-weight:300;margin-top:2px;">Applies to your daily picks and every search — avoids books that are heavily promoted everywhere unless long-term reader satisfaction is exceptional</div>
-          </div>
+        <div class="hype-setting" role="radiogroup" aria-label="Popularity" style="margin-top:1.2rem;">
+          <span class="field-label">Popularity of suggestions</span>
+          <label><input type="radio" name="hypeModeProfile" value="hidden" checked onchange="setHypeMode(this.value)"> <b>Hidden gems first</b> <span>well-loved books beyond the usual recommendations, never bestsellers</span></label>
+          <label><input type="radio" name="hypeModeProfile" value="mix" onchange="setHypeMode(this.value)"> <b>Mix</b> <span>mostly lesser-known, at most one bestseller</span></label>
+          <label><input type="radio" name="hypeModeProfile" value="all" onchange="setHypeMode(this.value)"> <b>Include bestsellers</b> <span>the best match, however popular</span></label>
+        </div>
         </div>
       </div>
       <div class="save-row"><button class="btn-primary" onclick="saveProfile()">Save profile</button></div>
@@ -1058,26 +1065,27 @@ main{max-width:1140px;margin:0 auto;padding:2.5rem 2rem;}
 <!-- ABOUT PAGE -->
 <div class="page" id="page-about">
   <div class="about-hero">
-    <span class="hero-tag">Why we exist</span>
-    <h1>For readers who are<br><em>tired of being disappointed</em></h1>
-    <p>Someone recommends a book. You read it. It does not grip you. You wonder if you are the problem. You are not. We built something for that.</p>
+    <span class="hero-tag">Why Pageturner exists</span>
+    <h1>The right book,<br><em>not the loudest one</em></h1>
+    <p>Most recommendations come from the same short list: what is trending, what everyone is posting, what a chatbot has seen mentioned most. Pageturner looks further.</p>
   </div>
   <div class="about-content">
     <div class="about-quote">
-      <p>"The best book you will ever read is probably not on any bestseller list. It is waiting somewhere specific — and we will help you find it."</p>
+      <p>"The book that fits you best is often one nobody has recommended to you yet."</p>
     </div>
     <div class="about-section">
-      <h3>The problem every reader knows</h3>
-      <p>Every recommendation you have ever received was built for the average reader. Bestseller lists, algorithmically popular titles, books that everybody seems to be reading — none of it accounts for what you specifically love, what bores you, or what kind of reading experience you are actually craving right now. Pageturner treats your criteria as hard filters, not suggestions. We tell you honestly when a perfect match does not exist. And we never show you the same book twice.</p>
+      <h3>The problem</h3>
+      <p>Social media, bestseller lists and AI assistants keep pointing at the same few titles. They are popular because many people have heard of them, not because they fit what you want to read today. Pageturner starts from what you describe, finds books that match it closely, and measures how widely read each one already is, so the well-loved books you have not heard of come first.</p>
     </div>
     <div class="about-grid">
-      <div class="about-feat"><h4><span class="feat-dot"></span>Gets sharper every day</h4><p>Every like, save, and rejection teaches us more about what actually works for you — not what works for readers in general.</p></div>
-      <div class="about-feat"><h4><span class="feat-dot"></span>No hype. No repeats.</h4><p>Every recommendation is logged. Books that went viral on social media get filtered out unless reader satisfaction over time is genuinely exceptional. Books already in your History, TBR or Journal are left out of every recommendation. Ratings shown come from real readers on Open Library.</p></div>
-      <div class="about-feat"><h4><span class="feat-dot"></span>Specific search, honest results</h4><p>Search by storyline, emotional experience, and story dynamics — across every genre. When we cannot find a perfect match, we say so. We never pretend a book fits criteria it does not.</p></div>
-      <div class="about-feat"><h4><span class="feat-dot"></span>Reading Journal</h4><p>Log what you finish, rate it privately, write notes only you will see. Track what you actually loved versus what disappointed you.</p></div>
+      <div class="about-feat"><h4><span class="feat-dot"></span>Precise matches</h4><p>Describe a storyline, a feeling or a set of story elements. Every result says why it fits and, honestly, where it only partly fits.</p></div>
+      <div class="about-feat"><h4><span class="feat-dot"></span>Hidden gems, measured</h4><p>Each book is labelled Hidden gem, Known or Bestseller using real reader counts from Open Library and a list of the most hyped recent titles. You choose how much popularity you want.</p></div>
+      <div class="about-feat"><h4><span class="feat-dot"></span>Real books, real ratings</h4><p>Every suggestion is checked against Open Library and Google Books. Ratings come from real readers, and books readers rate poorly are left out.</p></div>
+      <div class="about-feat"><h4><span class="feat-dot"></span>No repeats</h4><p>Books already in your Saved, Read or Seen lists are never suggested again. Everything stays on your device.</p></div>
     </div>
   </div>
 </div>
+
 
 
 <script>
@@ -1099,7 +1107,7 @@ const ARROW_SVG   = '<svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.o
 /* ── STATE ─────────────────────────────────────────────────────────── */
 const state = {
   user: null,
-  profile: { genres:[], favBooks:'', avoidAuthors:'', avoidThemes:[], avoidCustom:'', length:'', tone:'', pace:'', discovery:'safe', avoidPopular:false },
+  profile: { genres:[], favBooks:'', avoidAuthors:'', avoidThemes:[], avoidCustom:'', length:'', tone:'', pace:'', discovery:'safe', avoidPopular:false, hype:'hidden' },
   saved: [],
   liked: [],
   disliked: [],
@@ -1133,6 +1141,7 @@ function loadState() {
       if (!state.seenTitles) state.seenTitles = [];
       if (!state.history) state.history = [];
       if (!state.tracker) state.tracker = [];
+      if (!['hidden', 'mix', 'all'].includes(state.profile.hype)) state.profile.hype = 'hidden'; // replaces the old "filter out widely-recommended" toggle
       const hadPassword = [removeStoredPasswords(state), removeStoredPasswords(state.user)].some(Boolean);
       // The email from the old pretend sign-in was never used; it is no longer kept.
       const hadEmail = !!(state.user && 'email' in state.user);
@@ -1201,7 +1210,7 @@ function clearHistory() {
 function renderHistory() {
   const c = document.getElementById('historyContent'); if(!c) return;
   if (!state.history.length || !state.history.some(w=>w.books.length)) {
-    c.innerHTML='<div class="empty-state"><div class="empty-title">No history yet</div><div class="empty-sub">Books from your daily picks will appear here</div></div>'; return;
+    c.innerHTML='<div class="empty-state"><div class="empty-title">No history yet</div><div class="empty-sub">Books shown to you will appear here</div></div>'; return;
   }
   c.innerHTML = state.history.filter(w=>w.books.length).map(week=>`
     <div class="history-week">
@@ -1244,30 +1253,18 @@ function applyProfile() {
   const pn = document.getElementById('p-name'); if (pn) pn.value = name;
   document.getElementById('nav-account').textContent = 'My profile';
   renderProfileStats();
-  // Sync profile hype filter toggle
-  const pht = document.getElementById('profileHypeFilter');
-  if (pht) {
-    pht.checked = state.profile.avoidPopular || false;
-    document.getElementById('profileHypeTrack').style.background = pht.checked ? 'var(--pink-dark)' : 'var(--border-2)';
-    document.getElementById('profileHypeThumb').style.transform = pht.checked ? 'translateX(16px)' : 'translateX(0)';
-  }
-  // Also sync explore page toggle to match profile setting
-  const eht = document.getElementById('hypeFilter');
-  if (eht) {
-    eht.checked = state.profile.avoidPopular || false;
-    const track = document.getElementById('hypeToggleTrack');
-    const thumb = document.getElementById('hypeToggleThumb');
-    if (track) track.style.background = eht.checked ? 'var(--pink-dark)' : 'var(--border-2)';
-    if (thumb) thumb.style.transform = eht.checked ? 'translateX(16px)' : 'translateX(0)';
-  }
+  // Popularity setting (same choice in the finder and on My profile)
+  document.querySelectorAll('input[name="hypeMode"], input[name="hypeModeProfile"]').forEach(r => { r.checked = r.value === hypeSetting(); });
   renderTBR(); renderTasteInsight();
 }
 function showPage(p) {
+  if (p === 'search') p = 'home'; // Find a Book now lives on the home page
   document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
   document.querySelectorAll('.nav-btn,.nav-signin').forEach(el=>el.classList.remove('active'));
   const pageEl = document.getElementById('page-'+p);
   if (pageEl) pageEl.classList.add('active');
-  const btn=document.getElementById('nav-'+p); if(btn)btn.classList.add('active');
+  const navId = ['tbr', 'tracker', 'history'].includes(p) ? 'books' : p;
+  const btn=document.getElementById('nav-'+navId); if(btn)btn.classList.add('active');
   window.scrollTo(0,0);
   if(p==='tbr') renderTBR();
   if(p==='history') renderHistory();
@@ -1375,29 +1372,19 @@ async function runSlumpRescue() {
   const seen = state.seenTitles.slice(-200);
   const seenList = seen.length ? `Never recommend: ${seen.join(', ')}.` : '';
 
-  const prompt = `You are a literary expert helping a reader break out of a reading slump. This is a critical moment — the wrong book will make the slump worse. Choose with care.
-
-READER CONTEXT:
+  const prompt = candidatePrompt('You are a literary expert helping a reader break out of a reading slump. The wrong book will make the slump worse, so choose with care.',
+    `READER CONTEXT:
 - Last book they genuinely loved: ${loved || 'not specified'}
 - What has been putting them off recently: ${avoidList || 'not specified'}
 - What they want right now: ${mood}
 - Their taste profile: ${profileCtx}
 - ${seenList}
 
-YOUR TASK: Recommend exactly 3 books that will get this person reading again. 
-
 RULES FOR SLUMP RESCUE:
 1. Match the mood EXACTLY. If they want something easy and quick, do not recommend an 800-page epic. If they want comfort, do not recommend anything dark or heavy.
 2. Avoid anything that shares the flaws they mentioned (too slow, too long, too dark, etc).
 3. If they named a book they loved, find books with similar DNA — not the same genre necessarily, but the same emotional pull.
-4. CONFIDENCE RULE: Only recommend books you are highly confident will work for this specific reader right now. Do not pad results.
-5. Rating: 4.0+ Goodreads required.
-6. English only (translations included).
-7. Never repeat seen titles.
-CRITICAL — BOOK COVERS: Every book MUST have a real ISBN-13. Set cover_url to https://covers.openlibrary.org/b/isbn/ISBN13-L.jpg using the real ISBN.
-
-Return JSON array of exactly 3 objects:
-[{"title":"exact title","author":"Author Name","genre":"Genre","year":2022,"goodreads_rating":4.41,"isbn":"9781234567890","cover_url":"https://covers.openlibrary.org/b/isbn/9781234567890-L.jpg","slump_confidence":"Why this specific book will work for this reader right now — one sentence, direct and honest.","reason":"One sentence giving the premise, no spoilers. Then one sentence on what it will feel like to read — the atmosphere and emotional experience.","amazon_search":"title author"}]`;
+4. CONFIDENCE RULE: Only recommend books you are highly confident will work for this specific reader right now. Do not pad results.`, GEM_CANDIDATES);
 
   doSlumpRescue(prompt);
 }
@@ -1413,13 +1400,13 @@ async function doSlumpRescue(prompt){
   booksEl.innerHTML = skeletonGrid(3);
   const stopSlow = showLoadingLine(statusEl, 'Finding books to get you reading again…');
   try {
-    const books = await fetchFreshBooks(prompt, 3, {signal: ctl.signal});
+    const { shown: books, spares } = await matchmake(prompt, { need: 3, signal: ctl.signal });
     if (seq !== _slumpSeq) return;
     hideLine(statusEl);
     // Render using bookCardHTML but show slump_confidence as a special badge
     booksEl.innerHTML = books.map(b => slumpCardHTML(b)).join('');
     attachBookActions();
-    dropLowRated(booksEl, () => renderErrorBox(booksEl, new RequestError('low_rated'), () => doSlumpRescue(prompt)));
+    watchResults(booksEl, spares, () => renderErrorBox(booksEl, new RequestError('no_matches'), () => doSlumpRescue(prompt)));
   } catch(e) {
     if (seq !== _slumpSeq || (e && e.kind === 'cancelled')) return;
     logRequestError('get unstuck', e);
@@ -1452,6 +1439,7 @@ function slumpCardHTML(book) {
     <div class="book-title">${esc(book.title)}</div>
     <div class="book-author">${esc(book.author)}${book.year ? ' &middot; ' + book.year : ''}</div>
     <div class="book-meta">
+      <span class="hype-slot">${hypeBadgeHTML(book.hype || hypeOf(book, cachedInfo(book)))}</span>
       ${ratingSlotHTML(book)}
       ${book.pages ? `<span class="book-pages">${book.pages}p</span>` : ''}
     </div>
@@ -1618,13 +1606,9 @@ async function loadOnboardPreview() {
   const genres = [...document.querySelectorAll('#onboard-genres .genre-chip.selected')].map(c=>c.dataset.val);
   const favs = document.getElementById('fav-books').value;
   const ctx = (genres.length?`Genres: ${genres.join(', ')}. `:'') + (favs?`Loved: ${favs}. `:'');
-  const prompt = `You are a literary curator. Based on this reader profile: ${ctx||'general reader'}
-Give 4 real book recommendations (English language, Goodreads rating 4.0+).
-Return JSON array ONLY:
-[{"title":"title","author":"Author","cover_url":"https://covers.openlibrary.org/b/isbn/9781234567890-L.jpg using actual ISBN","isbn":"9781234567890"}]
-Use real ISBNs. No markdown.`;
+  const prompt = candidatePrompt('You are a literary matchmaker showing a new reader what Pageturner would suggest.', `READER: ${ctx||'general reader'}`, 10);
   try {
-    const books = await fetchFreshBooks(prompt, 4);
+    const { shown: books } = await matchmake(prompt, { need: 4 });
     if (seq !== _obSeq) return;
     booksEl.innerHTML = books.slice(0,4).map(b=>{
       const src=bookCover(b);
@@ -1656,7 +1640,7 @@ Use real ISBNs. No markdown.`;
     if (seq !== _obSeq) return;
     logRequestError('onboarding preview', e);
     const m = friendlyError(e);
-    loadEl.innerHTML = `${esc(m.title)}. You can still finish — your picks will load after. <button class="retry-link" type="button">Try again</button>`;
+    loadEl.innerHTML = `${esc(m.title)}. You can still finish — your books will load after. <button class="retry-link" type="button">Try again</button>`;
     loadEl.querySelector('.retry-link').addEventListener('click', loadOnboardPreview);
   } finally {
     clearTimeout(slowTimer);
@@ -1793,7 +1777,6 @@ function saveProfile(){
   state.profile.favBooks=document.getElementById('p-favorites').value;
   state.profile.avoidAuthors=document.getElementById('p-avoid-authors').value;
   state.profile.avoidCustom=document.getElementById('p-avoid-custom').value;
-  state.profile.avoidPopular=document.getElementById('profileHypeFilter')?.checked||false;
   const n=document.getElementById('p-name').value.trim();
   if(n || (state.user && state.user.name)){ if(!state.user) state.user={}; state.user.name=n; }
   saveState();applyProfile();showToast('Profile saved');
@@ -1823,38 +1806,18 @@ function clearExploreSearch() {
   document.getElementById('search-length').value = '';
   document.getElementById('search-pace').value = '';
   document.getElementById('search-avoid-authors').value = '';
-  document.getElementById('hypeFilter').checked = false;
-  document.getElementById('hypeToggleTrack').style.background = 'var(--border-2)';
-  document.getElementById('hypeToggleThumb').style.transform = 'translateX(0)';
   exploreState.emotions = []; exploreState.tropes = [];
   document.querySelectorAll('#emotionTags .tag-pill, .trope-panel .tag-pill').forEach(p => p.classList.remove('active'));
   document.getElementById('searchResults').innerHTML = '';
   document.getElementById('moreLikeHeader').style.display = 'none';
 }
 
-// Hype filter toggle visual — explore page
+// Example searches: tap to fill the box and search
 document.addEventListener('DOMContentLoaded', () => {
-  const cb = document.getElementById('hypeFilter');
-  if (cb) cb.addEventListener('change', function() {
-    document.getElementById('hypeToggleTrack').style.background = this.checked ? 'var(--pink-dark)' : 'var(--border-2)';
-    document.getElementById('hypeToggleThumb').style.transform = this.checked ? 'translateX(16px)' : 'translateX(0)';
-    // Sync to profile setting immediately
-    state.profile.avoidPopular = this.checked;
-    const pht = document.getElementById('profileHypeFilter');
-    if (pht) { pht.checked = this.checked; document.getElementById('profileHypeTrack').style.background = this.checked ? 'var(--pink-dark)' : 'var(--border-2)'; document.getElementById('profileHypeThumb').style.transform = this.checked ? 'translateX(16px)' : 'translateX(0)'; }
-    saveState(); showToast(this.checked ? 'Filter on — daily picks updated' : 'Filter off');
-    if (document.getElementById('page-home').classList.contains('active')) loadDailyRecs();
-  });
-  // Profile page toggle
-  const pht = document.getElementById('profileHypeFilter');
-  if (pht) pht.addEventListener('change', function() {
-    document.getElementById('profileHypeTrack').style.background = this.checked ? 'var(--pink-dark)' : 'var(--border-2)';
-    document.getElementById('profileHypeThumb').style.transform = this.checked ? 'translateX(16px)' : 'translateX(0)';
-    state.profile.avoidPopular = this.checked;
-    const eht = document.getElementById('hypeFilter');
-    if (eht) { eht.checked = this.checked; document.getElementById('hypeToggleTrack').style.background = this.checked ? 'var(--pink-dark)' : 'var(--border-2)'; document.getElementById('hypeToggleThumb').style.transform = this.checked ? 'translateX(16px)' : 'translateX(0)'; }
-    saveState(); showToast(this.checked ? 'Filter on — applies to all recommendations' : 'Filter off');
-  });
+  document.querySelectorAll('input[name="hypeMode"], input[name="hypeModeProfile"]').forEach(r => { r.checked = r.value === hypeSetting(); });
+  document.querySelectorAll('#finderExamples .example-chip').forEach(chip => chip.addEventListener('click', () => {
+    document.getElementById('search-description').value = chip.dataset.q; runSearch();
+  }));
 });
 
 /* ── PROFILE CONTEXT ───────────────────────────────────────────────── */
@@ -1939,6 +1902,7 @@ async function callClaude(prompt, opts = {}){
 // Plain-language message for any failure. Technical details go to the console only.
 function friendlyError(err){
   if (err && err.kind === 'offline') return { title: 'You seem to be offline', sub: 'Check your internet connection, then try again.' };
+  if (err && err.kind === 'no_matches') return { title: 'No good matches this time', sub: 'The books we found were already seen, poorly rated, could not be confirmed, or are bestsellers. Try describing it differently, or include bestsellers.' };
   if (err && err.kind === 'no_new_books') return { title: 'No new books this time', sub: "Every suggestion was one you've already seen. Please try again." };
   if (err && err.kind === 'low_rated') return { title: 'No matches we could confirm this time', sub: 'The books we found were poorly rated by readers or could not be found in any library catalogue. Please try again.' };
   if (err && err.kind === 'timeout') return { title: 'Our book finder is busy right now', sub: 'It was taking too long to answer. Please try again.' };
@@ -2035,41 +1999,136 @@ function pickNew(books, blocked, need){
   }
   return { kept, rejected };
 }
-const TOPUP_TIMEOUT_MS = 30000;
-// Ask Gemini, drop repeats, and make one follow-up request if that leaves too few.
-// Falls short gracefully: returns what it has; only fails if nothing new came back.
-async function fetchFreshBooks(prompt, need, opts = {}){
-  const blocked = seenTitleSet(opts.extraBlocked);
-  const first = extractBooks(await callClaude(prompt, { signal: opts.signal }));
-  const { kept, rejected } = pickNew(first, blocked, need);
+
+/* ── HYPE: how widely read each candidate already is ─────────────────
+   Pageturner measures popularity itself instead of trusting Gemini, which leans towards famous books.
+   Thresholds chosen from real Open Library data (Dec 2026): 35 well-known bestsellers had a median
+   of 1,183 readers and 72 ratings; 145 less-known books Gemini suggested had a median of 57 readers
+   and 4 ratings, and none reached 900 readers or 100 ratings. */
+const BESTSELLER_READERS = 750, BESTSELLER_RATINGS = 100;   // at or above either: Bestseller
+const GEM_MAX_READERS = 100, GEM_MAX_RATINGS = 10;          // below both: Hidden gem; otherwise Known
+// EDITABLE: the most hyped titles of recent years, always treated as Bestseller. Recent hits are
+// often still lightly shelved on Open Library, so the counts alone would miss them. [title, author]
+const HYPED_TITLES = [
+  ['Fourth Wing', 'Rebecca Yarros'], ['Iron Flame', 'Rebecca Yarros'], ['Onyx Storm', 'Rebecca Yarros'],
+  ['It Ends with Us', 'Colleen Hoover'], ['It Starts with Us', 'Colleen Hoover'], ['Verity', 'Colleen Hoover'], ['Ugly Love', 'Colleen Hoover'],
+  ['The Seven Husbands of Evelyn Hugo', 'Taylor Jenkins Reid'], ['Daisy Jones & The Six', 'Taylor Jenkins Reid'], ['Malibu Rising', 'Taylor Jenkins Reid'],
+  ['Where the Crawdads Sing', 'Delia Owens'], ['The Silent Patient', 'Alex Michaelides'], ['The Housemaid', 'Freida McFadden'],
+  ['A Court of Thorns and Roses', 'Sarah J. Maas'], ['House of Earth and Blood', 'Sarah J. Maas'], ['Throne of Glass', 'Sarah J. Maas'],
+  ['Lessons in Chemistry', 'Bonnie Garmus'], ['Tomorrow, and Tomorrow, and Tomorrow', 'Gabrielle Zevin'], ['The Midnight Library', 'Matt Haig'],
+  ['Remarkably Bright Creatures', 'Shelby Van Pelt'], ['The Song of Achilles', 'Madeline Miller'], ['Circe', 'Madeline Miller'],
+  ['Normal People', 'Sally Rooney'], ['Intermezzo', 'Sally Rooney'], ['Project Hail Mary', 'Andy Weir'], ['The Invisible Life of Addie LaRue', 'V.E. Schwab'],
+  ['People We Meet on Vacation', 'Emily Henry'], ['Beach Read', 'Emily Henry'], ['Book Lovers', 'Emily Henry'], ['Funny Story', 'Emily Henry'],
+  ['The Thursday Murder Club', 'Richard Osman'], ['Yellowface', 'R.F. Kuang'], ['Babel', 'R.F. Kuang'], ['The Women', 'Kristin Hannah'],
+  ['Demon Copperhead', 'Barbara Kingsolver'], ['Educated', 'Tara Westover'], ['Atomic Habits', 'James Clear'], ['The Guest List', 'Lucy Foley'],
+  ['Little Fires Everywhere', 'Celeste Ng'], ['The Secret History', 'Donna Tartt'], ['A Little Life', 'Hanya Yanagihara'], ['Gone Girl', 'Gillian Flynn'],
+  ['The Night Circus', 'Erin Morgenstern'], ['Twisted Love', 'Ana Huang'], ['Powerless', 'Lauren Roberts'], ['James', 'Percival Everett'],
+  ['The God of the Woods', 'Liz Moore'], ['The Covenant of Water', 'Abraham Verghese'], ['Hello Beautiful', 'Ann Napolitano'],
+];
+function onHypeList(b){ return HYPED_TITLES.some(([t, a]) => sameTitle(t, b.title) && (!b.author || authorKey(a) === authorKey(b.author))); }
+// 'Hidden gem' | 'Known' | 'Bestseller' | '' (not measured yet)
+function hypeOf(b, info){
+  if (onHypeList(b)) return 'Bestseller';
+  if (!info || info.x) return '';
+  const h = info.h || { rd: 0, rc: 0 };     // found only on Google Books: no Open Library readers
+  if (h.rd >= BESTSELLER_READERS || h.rc >= BESTSELLER_RATINGS) return 'Bestseller';
+  if (h.rd < GEM_MAX_READERS && h.rc < GEM_MAX_RATINGS) return 'Hidden gem';
+  return 'Known';
+}
+function cachedInfo(b){ return ratingStore()[ratingKey(b)]; }
+// Reader's choice: 'hidden' (default: never bestsellers), 'mix' (at most one), 'all'.
+function hypeSetting(){ return ['hidden', 'mix', 'all'].includes(state.profile.hype) ? state.profile.hype : 'hidden'; }
+function setHypeMode(v){
+  state.profile.hype = ['hidden', 'mix', 'all'].includes(v) ? v : 'hidden'; saveState();
+  document.querySelectorAll('input[name="hypeMode"], input[name="hypeModeProfile"]').forEach(r => { r.checked = r.value === state.profile.hype; });
+  showToast(v === 'hidden' ? 'Hidden gems first' : v === 'mix' ? 'Mix: at most one bestseller' : 'Bestsellers included');
+}
+function hypeBadgeHTML(label){
+  return label ? `<span class="hype-badge hype-${label === 'Hidden gem' ? 'gem' : label.toLowerCase()}">${esc(label)}</span>` : '';
+}
+
+/* ── MATCHMAKER: one Gemini request, many candidates ─────────────────
+   Gemini returns ~15 short candidates (best match first). The app removes repeats, looks every
+   candidate up on Open Library / Google Books in parallel, labels its popularity, drops invented,
+   poorly rated and (by default) bestseller books, and keeps the best matches. Candidates not
+   checked within CLASSIFY_WAIT_MS are shown and checked as they arrive; spares replace any that
+   fail, without asking Gemini again. */
+const CANDIDATES = 15, GEM_CANDIDATES = 12, CLASSIFY_WAIT_MS = 1200;
+function candidatePrompt(intro, criteria, n){
+  return `${intro}
+
+${criteria}
+
+Suggest exactly ${n} different real, published books (English or in English translation) that fit this closely. Rank them best match first.
+- Fit matters most: every book must genuinely deliver what is asked.
+- Look beyond the books everyone already recommends: favour well-loved but less widely known books over famous titles.
+- Only real books with their real author. If unsure a book exists, leave it out.
+
+Return ONLY a JSON array of ${n} objects, no other text. Keys: t=title, a=author, m=match 0-100, w=why it fits (max 14 words), f=honest fit (max 10 words, e.g. "Fits: X, Y. Partly: Z").
+[{"t":"exact title","a":"Author Name","m":92,"w":"…","f":"…"}]`;
+}
+// Accepts the compact keys and the older long ones.
+function toBook(x){
+  if (!x || typeof x !== 'object') return null;
+  const m = Number(x.m ?? x.match ?? parseInt(x.match_score));
+  const b = { title: x.t || x.title || '', author: x.a || x.author || '', genre: x.genre || '', year: x.y || x.year || '',
+    match: Number.isFinite(m) ? m : 0, match_score: Number.isFinite(m) && m ? m + '%' : (x.match_score || ''),
+    reason: x.w || x.why || x.reason || '', match_breakdown: x.f || x.fit || x.match_breakdown || '' };
+  if (x.slump_confidence) b.slump_confidence = x.slump_confidence;
+  return b;
+}
+// Resolve each promise, but stop waiting after ms: unfinished ones come back as undefined.
+function settleWithin(promises, ms){
+  return new Promise(resolve => {
+    const out = new Array(promises.length); let left = promises.length; let done = false;
+    const finish = () => { if (!done) { done = true; resolve(out); } };
+    if (!left) return finish();
+    const timer = setTimeout(finish, ms);
+    promises.forEach((p, i) => Promise.resolve(p).then(v => { out[i] = v; }, () => {}).then(() => { if (--left === 0) { clearTimeout(timer); finish(); } }));
+  });
+}
+// Can this book be shown? (info may be undefined while it is still being checked)
+function acceptable(b, info, mode){
+  if (info && info.x) return false;                                        // invented
+  if (info && info.r && info.r.avg < MIN_REAL_RATING) return false;        // real readers rate it poorly
+  if (mode === 'hidden' && hypeOf(b, info) === 'Bestseller') return false; // reader wants beyond the usual
+  return true;
+}
+function rankCandidates(list, mode){
+  const ok = list.filter(b => acceptable(b, b._info, mode));
+  // Best match first; a small nudge for hidden gems and for books already checked.
+  const score = (b, i) => (b.match || 0) + (b.hype === 'Hidden gem' ? 3 : 0) - (b.hype === '' ? 2 : 0) - i * 0.01;
+  const ranked = ok.map((b, i) => [b, score(b, i)]).sort((x, y) => y[1] - x[1]).map(x => x[0]);
+  if (mode !== 'mix') return ranked;
+  let best = 0;
+  return ranked.filter(b => b.hype !== 'Bestseller' || ++best <= 1);
+}
+async function matchmake(prompt, { need, signal, extraBlocked } = {}){
+  const mode = hypeSetting();
+  const raw = extractBooks(await callClaude(prompt, { signal })).map(toBook).filter(b => b && b.title);
+  const { kept, rejected } = pickNew(raw.map(cleanBook), seenTitleSet(extraBlocked), 99);
   if (rejected.length) console.info('[no repeats] removed:', rejected.join(' | '));
-  if (kept.length < need && !(opts.signal && opts.signal.aborted)) {
-    const missing = need - kept.length;
-    // Gemini tends to ignore a "never recommend" list buried in a long prompt, so the follow-up puts
-    // everything off-limits first, asks for a few spares (some may still be repeats) and for less
-    // obvious choices, with more randomness.
-    const ask = Math.min(missing + 3, 8);
-    const offLimits = [...new Set([...rejected, ...kept.map(b => b.title), ...seenTitleList()])].slice(0, 250);
-    const topUp = `FOLLOW-UP REQUEST. This reader has ALREADY READ OR SEEN every book below, so NONE of them may appear in your answer (rejected just now: ${rejected.join('; ') || 'none'}).
-OFF-LIMITS: ${offLimits.join('; ')}
-
-Choose less obvious books than you normally would — not the usual genre favourites.
-
-${prompt}
-
-FOLLOW-UP: Return a JSON array of exactly ${ask} books, none of them on the OFF-LIMITS list, in the same format and following the same rules as above.`;
-    try {
-      const more = extractBooks(await callClaude(topUp, { signal: opts.signal, timeoutMs: TOPUP_TIMEOUT_MS, temperature: 1.0 }));
-      const r2 = pickNew(more, blocked, missing);
-      kept.push(...r2.kept);
-      console.info(`[no repeats] top-up asked for ${missing}, got ${r2.kept.length}` + (r2.rejected.length ? ', removed: ' + r2.rejected.join(' | ') : ''));
-    } catch (e) {
-      if (e && e.kind === 'cancelled') throw e;
-      logRequestError('top-up', e); // show what we have
-    }
+  if (!kept.length) throw new RequestError('no_new_books', 'Every suggestion was already seen');
+  const infos = await settleWithin(kept.map(b => getBookInfo(b)), CLASSIFY_WAIT_MS);
+  kept.forEach((b, i) => { b._info = infos[i]; b.hype = hypeOf(b, infos[i]); });
+  const ranked = rankCandidates(kept, mode);
+  const stats = { candidates: raw.length, afterRepeats: kept.length, shown: Math.min(need, ranked.length),
+    bestsellersDropped: kept.filter(b => b.hype === 'Bestseller').length, mode };
+  console.info('[matchmaker]', JSON.stringify(stats), kept.map(b => `${b.title} (${b.hype || '?'})`).join(' | '));
+  if (!ranked.length) throw new RequestError('no_matches', 'No candidate passed the checks');
+  const strip = b => { const c = { ...b }; delete c._info; return c; };
+  return { shown: ranked.slice(0, need).map(strip), spares: ranked.slice(need).map(strip), stats };
+}
+// A spare that can be shown now (re-checked against what is known by now).
+function takeSpare(spares, mode, blocked){
+  while (spares && spares.length) {
+    const b = spares.shift(); const info = cachedInfo(b);
+    if (blocked && blocked.has(normTitle(b.title))) continue;
+    if (!acceptable(b, info, mode)) continue;
+    b.hype = hypeOf(b, info);
+    return b;
   }
-  if (!kept.length) throw new RequestError('no_new_books', 'Every suggestion was already seen or poorly rated');
-  return kept;
+  return null;
 }
 
 /* ── REAL RATINGS AND COVERS (Open Library) ──────────────────────────────
@@ -2083,8 +2142,8 @@ FOLLOW-UP: Return a JSON array of exactly ${ask} books, none of them on the OFF-
 const MIN_REAL_RATING = 3.5;     // books rated below this by real readers are swapped out
 const MIN_RATING_COUNT = 5;      // fewer ratings than this is too few to trust (no number shown)
 const RATING_TIMEOUT_MS = 8000;
-const RATING_CACHE_KEY = 'pt_bookinfo_v6', OLD_RATING_CACHE_KEYS = ['pt_ratings_v1', 'pt_bookinfo_v2', 'pt_bookinfo_v3', 'pt_bookinfo_v4', 'pt_bookinfo_v5'];
-const INFO_VERSION = 6;          // bump to re-check books saved with an older lookup
+const RATING_CACHE_KEY = 'pt_bookinfo_v7', OLD_RATING_CACHE_KEYS = ['pt_ratings_v1', 'pt_bookinfo_v2', 'pt_bookinfo_v3', 'pt_bookinfo_v4', 'pt_bookinfo_v5', 'pt_bookinfo_v6'];
+const INFO_VERSION = 7;          // bump to re-check books saved with an older lookup
 const RATING_TTL_MS = 30 * 864e5, NO_RATING_TTL_MS = 7 * 864e5, RATING_CACHE_MAX = 400;
 let _ratingCache = null;
 const _ratingInflight = new Map();
@@ -2190,14 +2249,14 @@ function cachedRating(b){
 async function getBookInfo(b){
   const key = ratingKey(b);
   const known = ratingStore()[key];
-  if (known) return { r: known.r, c: known.c || '', x: !!known.x };
+  if (known) return { r: known.r, c: known.c || '', x: !!known.x, h: known.h };
   if (_ratingInflight.has(key)) return _ratingInflight.get(key);
   const job = (async () => {
     const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), RATING_TIMEOUT_MS);
     try {
       // A leading The/A/An is left out of the search phrase ("The Last Things" finds "Last things").
       const qTitle = String(b.title).replace(/["\\]/g, ' ').replace(/^\s*(the|a|an)\s+/i, '');
-      const q = new URLSearchParams({ q: 'title:"' + qTitle + '"', fields: 'key,title,author_name,ratings_average,ratings_count,cover_i,editions,editions.title,editions.cover_i', limit: '10' });
+      const q = new URLSearchParams({ q: 'title:"' + qTitle + '"', fields: 'key,title,author_name,ratings_average,ratings_count,readinglog_count,cover_i,editions,editions.title,editions.cover_i', limit: '10' });
       if (b.author) q.set('author', b.author);
       const res = await fetch('https://openlibrary.org/search.json?' + q, { signal: ctl.signal });
       if (!res.ok) return undefined;
@@ -2220,6 +2279,8 @@ async function getBookInfo(b){
       const avg = count ? rated.reduce((a, d) => a + d.ratings_average * d.ratings_count, 0) / count : 0;
       const top = rated.sort((x, y) => y.ratings_count - x.ratings_count)[0];
       const r = count >= MIN_RATING_COUNT ? { avg: Math.round(avg * 100) / 100, count, source: 'Open Library', url: 'https://openlibrary.org' + top.key } : null;
+      // How widely read it already is: readers who shelved it, and ratings, over all matching entries.
+      const h = { rd: matches.reduce((a, d) => a + (d.readinglog_count || 0), 0), rc: matches.reduce((a, d) => a + (d.ratings_count || 0), 0) };
       // Cover: the matching edition's cover if it has one (right language), else the matched work's.
       let coverId = 0;
       for (const d of matches) { const ed = editionMatch(d); coverId = (ed && ed.cover_i) || d.cover_i || 0; if (coverId) break; }
@@ -2231,11 +2292,11 @@ async function getBookInfo(b){
       if (!matches.length) {
         clearTimeout(timer);
         const g = await googleLookup(b);
-        if (g === undefined) return { r, c, x: false };
+        if (g === undefined) return { r, c, x: false, h };
         x = !g.e;
       }
-      ratingStore()[key] = { r, c, x, t: Date.now() }; saveRatingStore();
-      return { r, c, x };
+      ratingStore()[key] = { r, c, x, h, t: Date.now() }; saveRatingStore();
+      return { r, c, x, h };
     } catch (e) {
       return undefined; // network problem or too slow: no number, no cover, try again another time
     } finally {
@@ -2281,7 +2342,7 @@ function fillRatings(container, onRating, onCover){
     };
     if (slotEl && !slotEl.dataset.pending) {
       const c = bookCover(book), x = knownInvented(book);
-      if (onRating) onRating(card, cachedRating(book) ?? null, c, x);
+      if (onRating) onRating(card, cachedRating(book) ?? null, c, x, cachedInfo(book));
       tryGoogle(c, x); return;
     }
     getBookInfo(book).then(info => {
@@ -2289,20 +2350,9 @@ function fillRatings(container, onRating, onCover){
       if (info === undefined) { tryGoogle('', false); return; }  // Open Library did not answer: Google may still have the cover
       if (slotEl) { slotEl.innerHTML = ratingInnerHTML(info.r); delete slotEl.dataset.pending; }
       setCardCover(card, info.c);
-      if (onRating) onRating(card, info.r, info.c, !!info.x);
+      if (onRating) onRating(card, info.r, info.c, !!info.x, info);
       tryGoogle(info.c, info.x);
     });
-  });
-}
-// For search-style results: remove cards whose real rating is below the minimum, or that Open Library
-// cannot find as this title by this author.
-function dropLowRated(container, onEmpty){
-  fillRatings(container, (card, r, c, invented) => {
-    const low = r && r.avg < MIN_REAL_RATING;
-    if (!low && !invented) return;
-    console.info(invented ? '[books] removed, not found on Open Library:' : '[ratings] removed low-rated:', card.dataset.title, invented ? card.dataset.author : r.avg);
-    card.remove();
-    if (!container.querySelector('.book-card') && onEmpty) onEmpty();
   });
 }
 
@@ -2339,7 +2389,7 @@ function showSkeletons(id,n){document.getElementById(id).innerHTML=Array(n).fill
    without calling Gemini; a new local day, new preferences or a new mood fetch fresh ones. */
 function profileKey(){
   const p = state.profile;
-  return JSON.stringify([p.genres, p.favBooks, p.avoidAuthors, p.avoidThemes, p.avoidCustom, p.length, p.tone, p.pace, p.discovery, !!p.avoidPopular]);
+  return JSON.stringify([p.genres, p.favBooks, p.avoidAuthors, p.avoidThemes, p.avoidCustom, p.length, p.tone, p.pace, p.discovery, hypeSetting()]);
 }
 function moodToday(){ return (state.mood && state.mood.date === getTodayKey()) ? (state.mood.value || '') : ''; }
 function todaysPicks(){
@@ -2363,8 +2413,9 @@ function showTodaysPicks(){
 }
 function dismissedCardHTML(entry, slot){
   const book = entry.dismissed;
-  const head = (entry.lowRated || entry.notFound) ? 'Swapped out' : 'Not for you';
+  const head = (entry.lowRated || entry.notFound || entry.popular) ? 'Swapped out' : 'Not for you';
   const sub = entry.lowRated ? `Readers rate “${esc(book.title)}” ${entry.lowRated.avg.toFixed(1)} on ${esc(entry.lowRated.source)}.`
+    : entry.popular ? `“${esc(book.title)}” turned out to be a bestseller.`
     : entry.notFound ? `We couldn't find “${esc(book.title)}” by ${esc(book.author || 'this author')} in any library catalogue.` : `You dismissed “${esc(book.title)}”.`;
   return `<div class="book-card dismissed-slot" data-slot="${slot}"><div class="error-box" style="padding:1.6rem 1rem;border:none;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;">
     <div class="empty-title" style="font-size:1.05rem;">${head}</div>
@@ -2381,7 +2432,6 @@ function renderDaily(){
     if (b && b.dismissed) return _replacing.has(d.id + ':' + i) ? replacingCardHTML(i) : dismissedCardHTML(b, i);
     return bookCardHTML(b, true).replace('<div class="book-card"', `<div class="book-card" data-slot="${i}"`);
   }).join('');
-  addSimilarRow(grid, d.books.filter(b => b && !b.dismissed));
   grid.querySelectorAll('.find-replacement-btn').forEach(btn => btn.addEventListener('click', () => fetchReplacement(+btn.closest('.book-card').dataset.slot)));
   attachBookActions();
   _renderedDailyId = d.id;
@@ -2397,7 +2447,7 @@ function dailyCoverArrived(card, url){
 }
 const MAX_AUTO_SWAPS = 2; // per slot per day, so low-rated suggestions cannot keep a card churning
 // Save each pick's real rating with today's picks (same value on every reload) and swap out low-rated ones.
-function dailyRatingArrived(card, r, c, invented){
+function dailyRatingArrived(card, r, c, invented, info){
   const slot = +card.dataset.slot;
   const d = todaysPicks(); if (!d || !card.isConnected) return;
   const b = d.books[slot];
@@ -2410,11 +2460,12 @@ function dailyRatingArrived(card, r, c, invented){
     saveState();
   }
   const low = r && r.avg < MIN_REAL_RATING;
-  if (!low && !invented) return;
+  const popular = hypeSetting() === 'hidden' && hypeOf(b, info) === 'Bestseller';
+  if (!low && !invented && !popular) return;
   const swaps = (b.swaps || 0) + 1;
-  d.books[slot] = { dismissed: { title: b.title, author: b.author, genre: b.genre }, ...(low ? { lowRated: r } : { notFound: true }), swaps };
+  d.books[slot] = { dismissed: { title: b.title, author: b.author, genre: b.genre }, ...(low ? { lowRated: r } : invented ? { notFound: true } : { popular: true }), swaps };
   saveState();
-  console.info(low ? '[ratings] swapping out low-rated pick:' : '[books] swapping out pick not found on Open Library:', b.title, low ? r.avg : b.author);
+  console.info(low ? '[ratings] swapping out low-rated pick:' : invented ? '[books] swapping out pick not found on Open Library:' : '[hype] swapping out bestseller:', b.title, low ? r.avg : b.author);
   setTimeout(() => { if (swaps <= MAX_AUTO_SWAPS) fetchReplacement(slot); else renderDaily(); }, 0);
 }
 
@@ -2429,43 +2480,26 @@ async function loadDailyRecs(){
   const statusEl = document.getElementById('dailyStatus');
   // Keep the current picks visible (dimmed) until new ones arrive; skeletons only when there is nothing yet.
   if (grid.querySelector('.book-card')) grid.classList.add('is-refreshing');
-  else showSkeletons('dailyBooks',5);
-  const stopSlow = showLoadingLine(statusEl, grid.classList.contains('is-refreshing') ? 'Finding new picks for you…' : 'Finding your picks…');
+  else showSkeletons('dailyBooks',1);
+  const stopSlow = showLoadingLine(statusEl, grid.classList.contains('is-refreshing') ? 'Finding another hidden gem…' : 'Finding today\'s hidden gem…');
   renderTasteInsight();
   // Show filter badge if active
-  const badge = document.getElementById('popularFilterBadge');
-  if (badge) badge.style.display = state.profile.avoidPopular ? 'inline-block' : 'none';
   const btn=document.getElementById('refreshBtn');btn.disabled=true;btn.textContent='Loading...';
   const ctx=buildProfileContext();
   const seen=state.seenTitles.slice(-200);
   const seenList=seen.length?`\nNEVER recommend these titles (already seen): ${seen.join(', ')}.`:'';
   const lovedBooks = getLovedBooks();
   const lovedCtx = lovedBooks.length ? `\nBOOKS THIS READER FINISHED AND LOVED (rated 4+ stars): ${lovedBooks.slice(0,8).join(', ')}. Use these to inform the loved_ref field — if a recommendation connects to one of these loved books, name it.` : '';
-  const popularFilter = state.profile.avoidPopular;
-  const popularInstruction = popularFilter ? `\nFILTER — WIDELY-RECOMMENDED BOOKS: Exclude books that have been heavily promoted or recommended everywhere in the last 2–3 years, unless sustained long-term reader satisfaction (Goodreads rating above 4.2 maintained over 3+ years by a large number of ratings) clearly justifies inclusion. Avoid recent massively-promoted titles like Fourth Wing, It Ends with Us, Atomic Habits, The Seven Husbands of Evelyn Hugo and similar. Prioritise books that are genuinely excellent but less universally pushed.` : '';
   const today = getTodayKey();
   const moodValue = (state.mood && state.mood.date === today) ? state.mood.value : '';
   const moodInstruction = moodValue ? `\nTODAY'S MOOD (weight picks heavily toward this — it overrides general profile preferences for today): ${moodValue}` : '';
-  const prompt=`You are a world-class literary curator with deep knowledge of Goodreads, Amazon Books, and Open Library.
-Reader profile: ${ctx}${seenList}${lovedCtx}${popularInstruction}${moodInstruction}
-Recommend exactly 5 real English-language books (translations included) matching this profile.
-RATING RULE: Every book must have a real Goodreads rating of at least 4.0. Aim for 4.3+ on most picks.
-Do NOT recommend the most obvious bestsellers — include lesser-known gems. Mix publication years.
-
-CRITICAL — BOOK COVERS: Every book MUST have a real ISBN-13. Use it to construct the cover_url.
-- ISBN-13 format: 13 digits, starts with 978 or 979, no hyphens. Example: 9780525559474
-- cover_url format: https://covers.openlibrary.org/b/isbn/ISBN13-L.jpg using the REAL ISBN-13
-- Example: for "The Midnight Library" by Matt Haig, isbn is "9780525559474", cover_url is "https://covers.openlibrary.org/b/isbn/9780525559474-L.jpg"
-- If you know the Google Books volume ID, use: https://books.google.com/books/content?id=VOLUMEID&printsec=frontcover&img=1&zoom=2
-- NEVER invent ISBNs. Only use ISBNs you are confident are correct.
-
-Return a JSON array of exactly 5 objects:
-[{"title":"exact title","author":"Author Name","genre":"Genre 2-3 words","year":2021,"goodreads_rating":4.41,"isbn":"9781234567890","cover_url":"https://covers.openlibrary.org/b/isbn/9781234567890-L.jpg","reason":"One sentence giving the core premise — what the world or situation is, enough to know what the book is about, zero spoilers. Then one sentence on what the reader will FEEL reading it — the atmosphere, emotional texture, the kind of experience it delivers. Focus on feeling, not on why we picked it. Max 45 words total. No spoilers.","loved_ref":"If this recommendation connects to a specific book the reader has finished and rated 4+ stars in their journal, name that book title here. Otherwise empty string.","amazon_search":"title author"}]`;
+  const prompt = candidatePrompt('You are a literary matchmaker choosing one book for a reader today.',
+    `READER: ${ctx}${seenList}${lovedCtx}${moodInstruction}`, GEM_CANDIDATES);
   try{
-    const books = await fetchFreshBooks(prompt, 5, {signal: ctl.signal});
+    const { shown: books, spares } = await matchmake(prompt, { need: 1, signal: ctl.signal });
     if (seq !== _dailySeq) return;
     // Save as today's picks; only these newly shown books go into History / never-show-again.
-    state.daily = { date: getTodayKey(), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), profileKey: profileKey(), mood: moodValue, books };
+    state.daily = { date: getTodayKey(), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), profileKey: profileKey(), mood: moodValue, books, spares: spares.slice(0, 10) };
     addBooksToHistory(books); // also saves
     renderDaily();
     hideLine(statusEl);
@@ -2474,7 +2508,7 @@ Return a JSON array of exactly 5 objects:
     logRequestError('daily picks', e);
     if (grid.querySelector('.book-card')) {
       // Old picks stay; the error sits above them.
-      showErrorLine(statusEl, e, 'Your earlier picks are still below.', loadDailyRecs);
+      showErrorLine(statusEl, e, 'Your earlier gem is still below.', loadDailyRecs);
     } else {
       hideLine(statusEl);
       renderErrorBox(grid, e, loadDailyRecs);
@@ -2496,7 +2530,6 @@ async function runSearch(){
   const length    = document.getElementById('search-length').value;
   const pace      = document.getElementById('search-pace').value;
   const avoidAuth = document.getElementById('search-avoid-authors').value.trim();
-  const hypeFilter = document.getElementById('hypeFilter')?.checked || false;
   const emotions  = exploreState.emotions;
   const tropes    = exploreState.tropes;
 
@@ -2507,34 +2540,15 @@ async function runSearch(){
   document.getElementById('moreLikeHeader').style.display = 'none';
 
   const parts = [];
-  if (storyline)        parts.push(`STORYLINE (hard filter — every result must feature this plot situation or dynamic): ${storyline}`);
-  if (emotions.length)  parts.push(`EMOTIONAL EXPERIENCE REQUIRED (books must deliver these feelings): ${emotions.join('; ')}`);
-  if (tropes.length)    parts.push(`TROPES / DYNAMICS (must be present, not just adjacent): ${tropes.join(', ')}`);
+  if (storyline)        parts.push(`WHAT THE READER IS CRAVING (the storyline or situation must really be in the book): ${storyline}`);
+  if (emotions.length)  parts.push(`HOW IT SHOULD FEEL: ${emotions.join('; ')}`);
+  if (tropes.length)    parts.push(`STORY ELEMENTS (must be present, not just adjacent): ${tropes.join(', ')}`);
   if (genre)            parts.push(`GENRE (exact match only — no related genres): ${genre}`);
   if (length)           parts.push(`Length: ${length}`);
   if (pace)             parts.push(`Pace: ${pace}`);
   if (avoidAuth)        parts.push(`Avoid these authors: ${avoidAuth}`);
-  if (hypeFilter)       parts.push(`HYPE FILTER ON: Exclude books that went viral on BookTok, Bookstagram, or mainstream media in the last 2 years — unless long-term reader satisfaction (Goodreads rating sustained above 4.2 over 3+ years) clearly diverges from initial hype. Avoid: It Ends with Us, Fourth Wing, Atomic Habits, The Seven Husbands of Evelyn Hugo, Colleen Hoover back catalogue unless specifically requested, and similar recent viral titles.`);
 
-  const coverInstruction = `CRITICAL — BOOK COVERS: Every book MUST have a real ISBN-13 (13 digits, starts 978/979). Set cover_url to https://covers.openlibrary.org/b/isbn/ISBN13-L.jpg. Example: "9780525559474" → "https://covers.openlibrary.org/b/isbn/9780525559474-L.jpg". Only use ISBNs you are certain are correct.`;
-
-  const prompt = `You are the world's most precise literary curator. A reader is searching for books that match a very specific set of criteria. Treat every criterion as a hard filter, not a suggestion.
-
-SEARCH CRITERIA:
-${parts.join('\n')}
-
-RULES:
-1. SPECIFICITY OVER POPULARITY. Never recommend a book simply because it is well-known in the genre. Recommend it only if it genuinely satisfies the criteria above.
-2. RATING: Every book must have a real Goodreads rating of at least 4.0.
-3. HONEST PARTIAL MATCHES: If a perfect match for all criteria does not exist, say so explicitly in the reason field. Explain exactly which criteria it satisfies and which it only partially satisfies. Never pretend a book matches criteria it does not.
-4. STORYLINE IS SACRED: If a specific storyline is given, the plot situation must actually exist in the book — not be vaguely thematically related.
-5. EMOTIONAL REGISTER MUST MATCH: If specific feelings are requested, the book must reliably produce those feelings based on reader reviews — not just be in a genre that sometimes does.
-6. Only real English-language books (including English translations).
-${coverInstruction}
-
-Return a JSON array of exactly 3 objects. Each must have a "match_breakdown" field that honestly lists which criteria it fully satisfies, which it partially satisfies, and which it does not satisfy:
-[{"title":"exact title","author":"Author Name","genre":"Genre","year":2022,"goodreads_rating":4.38,"pages":320,"isbn":"9781234567890","cover_url":"https://covers.openlibrary.org/b/isbn/9781234567890-L.jpg","match_score":"94%","reason":"One sentence giving the core premise — what the situation or world is, no spoilers. Then one sentence on what it will feel like to read it, and which specific criteria from this search it delivers. Max 45 words. Be honest if the match is partial.","match_breakdown":"Fully matches: [list]. Partially matches: [list]. Does not match: [list or none].","amazon_search":"title author"}]`;
-
+  const prompt = candidatePrompt('You are a precise literary matchmaker. A reader describes exactly what they want to read.', parts.join('\n'), CANDIDATES);
   doSearch(prompt);
 }
 
@@ -2550,11 +2564,11 @@ async function searchRequest({prompt, loadingText, retry, render, button}){
   const btn = document.getElementById('searchBtn');
   if (button) { btn.disabled = true; btn.textContent = 'Searching...'; }
   try {
-    const books = await fetchFreshBooks(prompt, 3, {signal: ctl.signal});
+    const { shown, spares } = await matchmake(prompt, { need: RESULTS_MAX, signal: ctl.signal });
     if (seq !== _searchSeq) return;
-    render(out, books);
+    render(out, shown);
     attachBookActions();
-    dropLowRated(out, () => renderErrorBox(out, new RequestError('low_rated'), retry));
+    watchResults(out, spares, () => renderErrorBox(out, new RequestError('no_matches'), retry));
   } catch(e) {
     if (seq !== _searchSeq || (e && e.kind === 'cancelled')) return;
     logRequestError('search', e);
@@ -2564,6 +2578,30 @@ async function searchRequest({prompt, loadingText, retry, render, button}){
     if (seq === _searchSeq) { btn.disabled = false; btn.textContent = 'Find my books'; _searchCtl = null; }
   }
 }
+const RESULTS_MAX = 5;
+function resultsGridHTML(books){ return `<div class="search-results-grid">${books.map(b => bookCardHTML(b, false, true)).join('')}</div>`; }
+// After results appear: fill ratings/covers, and replace any card that a late check rules out
+// (invented, poorly rated, or a bestseller in "hidden gems" mode) with the next spare.
+function watchResults(container, spares, onEmpty){
+  const mode = hypeSetting();
+  fillRatings(container, (card, r, c, x, info) => {
+    const b = { title: card.dataset.title, author: card.dataset.author };
+    if (acceptable(b, info, mode)) {
+      const label = hypeOf(b, info), slot = card.querySelector('.hype-slot');
+      if (slot && label && !slot.textContent) slot.innerHTML = hypeBadgeHTML(label);
+      return;
+    }
+    console.info('[matchmaker] late swap:', b.title);
+    const next = takeSpare(spares, mode, seenTitleSet());
+    if (next) {
+      card.insertAdjacentHTML('afterend', container.id === 'slumpBooks' ? slumpCardHTML(next) : bookCardHTML(next, false, true));
+      card.remove(); attachBookActions(); watchResults(container, spares, onEmpty);
+    } else {
+      card.remove();
+      if (!container.querySelector('.book-card') && onEmpty) onEmpty();
+    }
+  });
+}
 function doSearch(prompt){
   return searchRequest({
     prompt, button: true,
@@ -2571,27 +2609,22 @@ function doSearch(prompt){
     retry: () => doSearch(prompt),
     render: (out, books) => {
       const label = `<div style="margin-bottom:1.2rem;">
-      <div style="font-size:13px;font-weight:500;color:var(--ink);margin-bottom:3px;">3 results for your search</div>
-      <div style="font-size:12px;color:var(--ink-4);font-weight:300;">Match scores are based on how precisely each book satisfies your criteria. Partial matches are noted honestly.</div>
+      <div style="font-size:13px;font-weight:500;color:var(--ink);margin-bottom:3px;">${books.length} ${books.length === 1 ? 'match' : 'matches'} for your search</div>
+      <div style="font-size:12px;color:var(--ink-4);font-weight:300;">Each book says why it fits and, honestly, where it only partly fits. Labels show how widely read it already is.</div>
     </div>`;
-      out.innerHTML = label + `<div class="search-results-grid">${books.map(b => bookCardHTML(b, false, true)).join('')}</div>`;
+      out.innerHTML = label + resultsGridHTML(books);
     }
   });
 }
 
 /* ── MORE LIKE THIS ────────────────────────────────────────────────── */
 async function moreLikeThis(title,author,genre){
-  showPage('search');
+  showPage('home'); document.getElementById('finderSection').scrollIntoView({ behavior: 'smooth' });
   const header=document.getElementById('moreLikeHeader');
   header.innerHTML=`<div class="more-like-header" style="flex:1;"><p>Books similar to <strong>${esc(title)}</strong> by ${esc(author)}</p></div><button class="more-like-back" onclick="resetSearch()">Clear</button>`;
   header.style.display='flex';
-  const prompt=`You are an expert literary curator.
-Find exactly 3 books that are genuinely similar to "${title}" by ${author}${genre?' (genre: '+genre+')':''}.
-Similar means: same narrative DNA — tone, pacing, emotional register, protagonist type, and thematic concerns. Not just same genre.
-RATING RULE: Every book must have a Goodreads rating of at least 4.0.
-CRITICAL — BOOK COVERS: Every book MUST have a real ISBN-13 (13 digits, starts 978/979). Set cover_url to https://covers.openlibrary.org/b/isbn/ISBN13-L.jpg using the real ISBN. Only use ISBNs you are confident are correct.
-Return JSON array of exactly 3:
-[{"title":"exact title","author":"Author Name","genre":"Genre","year":2022,"goodreads_rating":4.38,"pages":320,"isbn":"9781234567890","cover_url":"https://covers.openlibrary.org/b/isbn/9781234567890-L.jpg","match_score":"96%","reason":"One sentence giving the core premise, no spoilers. Then one sentence on what the reader will feel — the specific emotional quality that makes it similar to the reference book. Max 40 words.","amazon_search":"title author"}]`;
+  const prompt = candidatePrompt('You are a precise literary matchmaker.',
+    `Find books genuinely similar to "${title}" by ${author}${genre ? ' (' + genre + ')' : ''}: same narrative DNA — tone, pacing, emotional register, protagonist type and themes — not just the same genre. Do not include "${title}" itself.`, CANDIDATES);
   doMoreLike(prompt, title);
 }
 function doMoreLike(prompt, title){
@@ -2600,7 +2633,7 @@ function doMoreLike(prompt, title){
     loadingText: 'Finding books with similar DNA…',
     retry: () => doMoreLike(prompt, title),
     render: (out, books) => {
-      out.innerHTML=`<div style="margin-bottom:1.2rem;font-size:12.5px;color:var(--ink-4);font-weight:300;">3 books with similar DNA to <em>${esc(title)}</em></div><div class="search-results-grid">${books.map(b=>bookCardHTML(b,false,true)).join('')}</div>`;
+      out.innerHTML=`<div style="margin-bottom:1.2rem;font-size:12.5px;color:var(--ink-4);font-weight:300;">${books.length} books with similar DNA to <em>${esc(title)}</em></div>` + resultsGridHTML(books);
     }
   });
 }
@@ -2612,6 +2645,14 @@ async function fetchReplacement(slot, prompt) {
   if (!d || !d.books[slot] || !d.books[slot].dismissed) return;
   const id = d.id, key = id + ':' + slot;
   if (_replacing.has(key)) return;
+  // A saved spare first: instant, no Gemini request.
+  const spare = takeSpare(d.spares, hypeSetting(), seenTitleSet());
+  if (spare) {
+    addBooksToHistory([spare]);
+    if (d.books[slot].swaps) spare.swaps = d.books[slot].swaps;
+    d.books[slot] = spare; saveState(); renderDaily();
+    return;
+  }
   _replacing.add(key);
   renderDaily(); // shows a loading card in this slot
   const entry = d.books[slot];
@@ -2632,22 +2673,24 @@ async function fetchReplacement(slot, prompt) {
       const seen = state.seenTitles.slice(-200);
       const why = entry.lowRated
         ? `Readers rate "${book.title}" by ${book.author} only ${entry.lowRated.avg.toFixed(1)} out of 5 on ${entry.lowRated.source}, so it was swapped out — recommend a different, well-loved book.`
+        : entry.popular
+        ? `"${book.title}" by ${book.author} is one of the most widely recommended books, and this reader wants something less obvious.`
         : entry.notFound
         ? `"${book.title}" by ${book.author} could not be found in any library catalogue (no book with that title by that author), so it was swapped out. Recommend a REAL, published book — double-check that this exact title was written by this exact author.`
         : `The reader did NOT like "${book.title}" by ${book.author}${book.genre?' ('+book.genre+')':''} — do not recommend similar books.`;
-      prompt = `You are a literary curator. Give exactly 1 book recommendation for this reader: ${ctx}
+      prompt = candidatePrompt('You are a literary matchmaker choosing one book for a reader today.', `READER: ${ctx}
 ${why}
-NEVER recommend: ${seen.join(', ')}.
-Rating: 4.0+ required. English only.
-Return JSON array of exactly 1 object: [{"title":"title","author":"Author","genre":"Genre","year":2022,"goodreads_rating":4.3,"isbn":"9781234567890","cover_url":"https://covers.openlibrary.org/b/isbn/9781234567890-L.jpg using actual ISBN","reason":"One sentence giving the core premise, no spoilers. Then one sentence on what it will feel like to read — the atmosphere and emotional experience. Max 40 words.","amazon_search":"title author"}]`;
+NEVER recommend: ${seen.join(', ')}.`, GEM_CANDIDATES);
+      
     }
-    const books = await fetchFreshBooks(prompt, 1, { extraBlocked: [book.title] });
+    const { shown: books, spares: more } = await matchmake(prompt, { need: 1, extraBlocked: [book.title] });
     const cur = todaysPicks();
     if (!cur || cur.id !== id) return; // picks were refreshed meanwhile
     if (books[0]) {
       addBooksToHistory([books[0]]);
       if (entry.swaps) books[0].swaps = entry.swaps;
       cur.books[slot] = books[0];
+      cur.spares = more.slice(0, 10);
       saveState();
     }
   } catch(e) {
@@ -2738,6 +2781,7 @@ function bookCardHTML(book, showGenreFlag=false, showMatch=false) {
     <div class="book-title">${esc(book.title)}</div>
     <div class="book-author">${esc(book.author)}${book.year ? ' &middot; ' + book.year : ''}</div>
     <div class="book-meta">
+      <span class="hype-slot">${hypeBadgeHTML(book.hype || hypeOf(book, cachedInfo(book)))}</span>
       ${ratingSlotHTML(book)}
       ${book.pages ? `<span class="book-pages">${book.pages}p</span>` : ''}
       ${showMatch && book.match_score ? `<span class="book-match">${esc(book.match_score)} match</span>` : ''}
@@ -2826,7 +2870,7 @@ function attachBookActions() {
         // Strongly reinforce this genre and author so tomorrow's picks weight toward it
         if (book.genre) state.taste.genreFreq[book.genre] = (state.taste.genreFreq[book.genre]||0) + 3;
         if (book.author) state.taste.authorFreq[book.author] = (state.taste.authorFreq[book.author]||0) + 2;
-        showToast('Liked — tomorrow\'s picks will include more like this');
+        showToast('Liked — future suggestions will include more like this');
       } else {
         state.liked = state.liked.filter(t => t !== book.title);
         if (book.genre) state.taste.genreFreq[book.genre] = Math.max(0, (state.taste.genreFreq[book.genre]||0) - 3);
