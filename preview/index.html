@@ -2086,7 +2086,7 @@ function hypeBadgeHTML(label){
    poorly rated and (by default) bestseller books, and keeps the best matches. Candidates not
    checked within CLASSIFY_WAIT_MS are shown and checked as they arrive; spares replace any that
    fail, without asking Gemini again. */
-const CANDIDATES = 15, GEM_CANDIDATES = 12, CLASSIFY_WAIT_MS = 1200;
+const CANDIDATES = 15, GEM_CANDIDATES = 12, CLASSIFY_WAIT_MS = 700;
 function candidatePrompt(intro, criteria, n){
   return `${intro}
 
@@ -2097,7 +2097,7 @@ Suggest exactly ${n} different real, published books (English or in English tran
 - Look beyond the books everyone already recommends: favour well-loved but less widely known books over famous titles.
 - Only real books with their real author. If unsure a book exists, leave it out.
 
-Return ONLY a JSON array of ${n} objects, no other text. Keys: t=title, a=author, m=match 0-100, p=how widely read it already is (1 little-known, 2 niche, 3 moderately known, 4 widely read, 5 major bestseller), w=why it fits (max 14 words), f=honest fit (max 10 words, e.g. "Fits: X, Y. Partly: Z").
+Return ONLY a JSON array of ${n} objects, no other text. Keys: t=title, a=author, m=match 0-100, p=how widely read it already is (1 little-known, 2 niche, 3 moderately known, 4 widely read, 5 major bestseller), w=why it fits (max 12 words), f=honest fit (max 8 words, e.g. "Fits: X, Y. Partly: Z").
 [{"t":"exact title","a":"Author Name","m":92,"p":2,"w":"…","f":"…"}]`;
 }
 // Accepts the compact keys and the older long ones.
