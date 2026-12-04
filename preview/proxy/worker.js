@@ -94,18 +94,25 @@ function imageSize(buf){
   if (b[0] === 0x47 && b[1] === 0x49) return { type: 'gif', w: b[6] | b[7] << 8, h: b[8] | b[9] << 8 };
   return { type: 'other', w: 0, h: 0 };
 }
-// Fetch the image and reject Google's stand-ins. In testing (129 real books), when a size does not
-// exist Google serves a thin, nearly empty strip (e.g. 1280x205, under 1.5 KB) instead of a cover.
-// A real cover is portrait-shaped and has real content; anything else is skipped.
+// Fetch the image and reject what is not a cover. Returns 'ok', 'size' (try a smaller size) or
+// 'volume' (this volume's "cover" is not usable at any size: try the next matching volume).
+// From testing 175 real books:
+// - when a size does not exist Google serves a thin, nearly empty strip (e.g. 1280x205, under 1.5 KB);
+// - for some books the "front cover" is a scanned inside page (title page, author note, reviews):
+//   mostly white with a little text, it compresses to under 0.02 bytes per pixel as a JPEG, while
+//   every real JPEG cover was 0.057 or more. (A real mostly-white cover seen as PNG was 0.010, so
+//   the rule applies to JPEGs only.)
+const PAGE_SCAN_MAX_BYTES_PER_PIXEL = 0.035;
 async function checkImage(url, signal){
   const res = await fetch(url, { signal });
   const type = res.headers.get('content-type') || '';
-  if (!res.ok || !type.startsWith('image/')) return false;
+  if (!res.ok || !type.startsWith('image/')) return 'size';
   const buf = await res.arrayBuffer();
   const size = imageSize(buf);
-  if (size.type === 'gif' || size.type === 'other' || buf.byteLength < 1500) return false; // blank or "not available"
-  if (!size.w || !size.h || size.w < 80 || size.h < size.w * 1.15) return false;             // not a portrait cover
-  return true;
+  if (size.type === 'gif' || size.type === 'other' || buf.byteLength < 1500) return 'size'; // blank or "not available"
+  if (!size.w || !size.h || size.w < 80 || size.h < size.w * 1.15) return 'size';             // not a portrait cover
+  if (size.type === 'jpeg' && size.w >= 300 && buf.byteLength / (size.w * size.h) < PAGE_SCAN_MAX_BYTES_PER_PIXEL) return 'volume'; // inside page
+  return 'ok';
 }
 async function gbFetch(url, env, signal){
   const u = new URL(url); u.searchParams.set('key', env.GOOGLE_BOOKS_API_KEY.trim());
@@ -131,8 +138,10 @@ async function findGoogleCover(title, author, env, signal){
     const vol = await gbFetch(GB_API + '/' + encodeURIComponent(it.id) + '?fields=volumeInfo/imageLinks', env, signal);
     const links = (vol.volumeInfo && vol.volumeInfo.imageLinks) || it.volumeInfo.imageLinks || {};
     for (const size of IMAGE_SIZES) {
-      const url = cleanImageUrl(links[size]);
-      if (url && await checkImage(url, signal)) return url;
+      const url = cleanImageUrl(links[size]); if (!url) continue;
+      const verdict = await checkImage(url, signal);
+      if (verdict === 'ok') return url;
+      if (verdict === 'volume') break; // a scanned page: smaller sizes are the same page
     }
   }
   return '';
@@ -146,7 +155,7 @@ async function handleCover(request, env, ctx){
   const key = normTitle(title) + '|' + authorKey(author);
   const mem = memCovers.get(key);
   if (mem && mem.until > Date.now()) return json({ cover: mem.cover, status: mem.cover ? 'found' : 'not_found' }, 200);
-  const cacheReq = new Request('https://cover-cache.pageturner.invalid/' + encodeURIComponent(key));
+  const cacheReq = new Request('https://cover-cache.pageturner.invalid/v2/' + encodeURIComponent(key)); // v2: page-scan check
   try { const hit = await caches.default.match(cacheReq); if (hit) return json(await hit.json(), 200); } catch (e) {}
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), COVER_BUDGET_MS);
   try {
