@@ -2008,10 +2008,11 @@ function pickNew(books, blocked, need){
    2. The editable list of hyped recent titles below.
    3. Gemini's own estimate (p, 1-5), asked for in the same request. Needed because Open Library
       under-counts many big books (The Dry: 60 readers; The Rose Code: 65), so low numbers alone
-      are not proof of a hidden gem. A Hidden gem needs low numbers AND p of 1-2; p of 5 is a
-      Bestseller. Gemini rates its own suggestions inconsistently (the same book 3 one time, 4 the
-      next), so only the extremes count, and the first estimate for a book is remembered. */
-const POP_BESTSELLER = 5, POP_GEM_MAX = 2;       // Gemini p of 5: Bestseller; gem only at 2 or below
+      are not proof of a hidden gem. A Hidden gem needs low numbers AND p of 1-2; p of 4-5 is a
+      Bestseller (tested: with only 5 counting, The Paper Palace, Commonwealth and The Little Paris
+      Bookshop came through). Gemini can rate the same book 3 one time and 4 the next, so the first
+      estimate for each book is remembered and its label stays the same. */
+const POP_BESTSELLER = 4, POP_GEM_MAX = 2;       // Gemini p of 4-5: Bestseller; gem only at 2 or below
 const BESTSELLER_READERS = 750, BESTSELLER_RATINGS = 100;   // at or above either: Bestseller
 const GEM_MAX_READERS = 100, GEM_MAX_RATINGS = 10;          // below both: Hidden gem; otherwise Known
 // EDITABLE: the most hyped titles of recent years, always treated as Bestseller. Recent hits are
@@ -2044,7 +2045,7 @@ function onHypeList(b){ return HYPED_TITLES.some(([t, a]) => sameTitle(t, b.titl
 function hypeOf(b, info){
   if (onHypeList(b)) return 'Bestseller';
   const pop = popOf(b);
-  if (pop >= POP_BESTSELLER) return 'Bestseller';  // Gemini: a major bestseller
+  if (pop >= POP_BESTSELLER) return 'Bestseller';  // Gemini: widely read or a major bestseller
   if (!info || info.x) return '';
   const h = info.h || { rd: 0, rc: 0 };     // found only on Google Books: no Open Library readers
   if (h.rd >= BESTSELLER_READERS || h.rc >= BESTSELLER_RATINGS) return 'Bestseller';
